@@ -52,6 +52,7 @@ From v2.5.0 every `PREST_PG_<KEY>` connection variable can also be set as `PREST
 | `PREST_PG_SSL_ROOTCERT`              |                  | Postgres connection SSL root certificate                                                                                                 |
 | `PREST_PG_TIMEZONE`                  |                  | v2.6.0: PostgreSQL session time zone, an IANA name such as `America/Sao_Paulo`. Also `PREST_DB_TIMEZONE`. See [Session time zone](#session-time-zone) |
 | `PREST_PG_APPLICATION_NAME`          | `prestd`         | v2.6.0: name pREST's PostgreSQL connections report in `pg_stat_activity`. Also `PREST_DB_APPLICATION_NAME`, which wins. An empty value turns it off. See [Application name](#application-name) |
+| `PREST_PG_REQUEST_SETTINGS`          | `false`          | prest `main` (unreleased): expose each request's method, path, headers and verified JWT claims to SQL as transaction-local settings. Also `PREST_DB_REQUEST_SETTINGS`, which wins. See [Request settings in SQL](#request-settings-in-sql) |
 | `PREST_PG_ALLOWED_DATABASES`         |                  | v2.5.2: comma-separated extra databases on the `[pg]` host, served with the `[pg]` credentials when no registry is configured. Also `PREST_DB_ALLOWED_DATABASES`. Replaces `PREST_PG_SINGLE`, which is ignored. See [Multi-database](multi-database.md#no-registry-mode-v252). |
 | `PREST_ENGINE`                       | `postgres`       | v2.5.0: `postgres` or `mysql`. Any other value fails startup. See [MySQL](../databases/mysql.md). |
 | `PREST_MYSQL_PREPARE`                | `false`          | MySQL only: `true` uses the binary prepare protocol instead of interpolated parameters. |
@@ -153,6 +154,7 @@ database = "prest"
 # allowed_databases = ["reporting"]   # v2.5.2; pg.single was removed
 # timezone = "America/Sao_Paulo"   # v2.6.0; see Session time zone
 # application_name = "prestd"   # v2.6.0; see Application name
+# request_settings = true   # prest main (unreleased); see Request settings in SQL
 ## or used cloud factor
 # URL = "postgresql://user:pass@localhost/mydatabase/?sslmode=disable"
 
@@ -453,6 +455,59 @@ GROUP BY application_name;
 
 To show it in the PostgreSQL log, add `%a` to `log_line_prefix`, for example `log_line_prefix = '%m [%p] %a '`.
 
+### Request settings in SQL
+
+{% hint style="warning" %}
+**Requires prest `main` (unreleased)** — [#1140](https://github.com/prest/prest/pull/1140).
+{% endhint %}
+
+Set `pg.request_settings` to let SQL see who is calling and how. Views, functions, triggers, column defaults and row level security policies can then authorize and audit by caller, instead of relying only on the `[access]` lists in `prest.toml`:
+
+```toml
+[pg]
+request_settings = true
+```
+
+Or set it in the environment. `PREST_DB_REQUEST_SETTINGS` is read first, then `PREST_PG_REQUEST_SETTINGS`, then the TOML key. It is off by default.
+
+Every statement that a table route (`/{database}/{schema}/{table}`, `/batch/{database}/{schema}/{table}`) or a `/_QUERIES` script runs is then wrapped in a transaction that first sets:
+
+| Setting | Value |
+| ------- | ----- |
+| `request.method` | `GET`, `POST`, … |
+| `request.path` | `/prest/public/orders` |
+| `request.headers` | JSON object of the request headers, keyed by lower-case name, without `Authorization`, `Proxy-Authorization`, `Cookie`, `X-Api-Key`, `X-Auth-Token` and `X-Access-Token` |
+| `request.jwt.claims` | JSON object of the claims of the bearer token pREST verified (`jwt.default` or `auth.enabled`); `{}` without one |
+
+The names are the ones other Postgres-native API servers use, so SQL written for them reads these settings unchanged. The settings are local to that transaction, so a pooled connection never carries them into another request. Read them with `current_setting`:
+
+```sql
+-- each caller sees only their own rows
+ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+CREATE POLICY own_orders ON orders
+    USING (owner = current_setting('request.jwt.claims', true)::json->>'sub');
+
+-- in a trigger: stamp the /auth user on every write
+NEW.updated_by := current_setting('request.jwt.claims', true)::json->'UserInfo'->>'username';
+```
+
+- Every claim of the token is kept, including the ones pREST itself does not read, such as `sub`, `role` or a tenant ID. The JSON keeps the token's key order and number digits. A payload that is not a JSON object becomes `{}`, so a `::json` cast always works.
+- Values of a repeated header are joined with `", "`. `Host` is included.
+- Inserts, updates, deletes, batch `VALUES` and batch `COPY` all run with the settings, so triggers and column defaults see them too.
+- A failed `BEGIN`, `set_config`, statement or `COMMIT` is the request's error, and the transaction is rolled back.
+- A value that is not a boolean logs `pg.request_settings is not a boolean, request settings are disabled` and leaves the feature off. Startup still succeeds.
+- Postgres and TimescaleDB only. MySQL ignores the setting. Catalog routes, `/show` and `/_mcp` do not get the settings.
+
+{% hint style="warning" %}
+Only the credential headers listed above are left out of `request.headers`. Strip any other header that carries a secret, such as `X-Amz-Security-Token`, before requests reach pREST.
+
+Row level security never applies to superusers or `BYPASSRLS` roles, and applies to a table's owner only with `FORCE ROW LEVEL SECURITY`. Connect pREST as a role that is none of these.
+
+The [response cache](cache.md) keys responses by URL and `/auth` user only. Leave it off for endpoints whose result depends on other claims or on headers.
+{% endhint %}
+
+Each statement costs a `BEGIN`, a `set_config` and a `COMMIT` more, and is prepared in its transaction instead of being reused from the `pg.cache` statement cache. That is why the key is opt-in.
+
 ### Debug Mode
 
 Set environment variable `PREST_DEBUG` or `debug=true` in `prest.toml`.
@@ -519,6 +574,7 @@ Since **v2.0.0** ([#974](https://github.com/prest/prest/pull/974)), pREST does n
 | Invalid `pg.timezone` or `?timezone=` (v2.6.0+) | Ignored with a warning; the server default zone is used — see [Session time zone](#session-time-zone) |
 | `http.allowed_hosts` with entries but no host name in them (v2.6.0+) | Error log; every request gets 400 instead of the check being turned off — see [Allowed hosts](#allowed-hosts) |
 | Invalid `http.request_id_header` (v2.6.0+) | Ignored with a warning; request IDs stay off — see [Request IDs](#request-ids) |
+| Invalid `pg.request_settings` (prest `main`, unreleased) | Ignored with a warning; request settings stay off — see [Request settings in SQL](#request-settings-in-sql) |
 | Invalid `[guard]` value (prest `main`, unreleased); for a boolean or number, even with the guard off | Error log; every request gets 500 instead of the guard being turned off — see [Request security](request-security.md#invalid-configuration) |
 
 Startup still fails on a few errors that cannot fall back safely: an unknown `engine` value, a MySQL connection without a user or database (v2.5.0), a registry where **every** entry is unreachable (v2.5.2), and, from v2.6.0, a `PREST_CONFIG_JSON` document that cannot be applied (see [Configuration as JSON](#configuration-as-json)).
