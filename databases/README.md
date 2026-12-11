@@ -10,7 +10,7 @@ This page lists which SQL databases pREST supports today and what is still on th
 
 PostgreSQL is **native**. MySQL 8.0.19+ is a separate **native** dialect from v2.5.0. Postgres-compatible engines are **certified** or documented with caveats on the PostgreSQL adapter. SQLite and SQL Server are **Roadmap**.
 
-*Last updated: October 8, 2026*
+*Last updated: December 11, 2026*
 
 ---
 
@@ -33,11 +33,13 @@ PostgreSQL is **native**. MySQL 8.0.19+ is a separate **native** dialect from v2
 |--------|-------|------|
 | PostgreSQL | Native | [postgresql.md](postgresql.md) |
 | Amazon Aurora PostgreSQL | Hosted PostgreSQL | [aurora-postgresql.md](aurora-postgresql.md) |
-| Neon, Supabase, AlloyDB | Hosted PostgreSQL | Same adapter as PostgreSQL — use standard `DATABASE_URL` / `pg.*` |
+| Neon, Supabase, AlloyDB, Prisma Postgres | Hosted PostgreSQL | Same adapter as PostgreSQL — use standard `DATABASE_URL` / `pg.*` |
 | CockroachDB | Certified (PG wire) | [cockroachdb.md](cockroachdb.md) |
 | YugabyteDB (YSQL) | Certified (PG wire) | [yugabytedb.md](yugabytedb.md) |
 | TimescaleDB | Compatible with caveats | [timescaledb.md](timescaledb.md) |
 | Amazon Redshift | Compatible with caveats | [amazon-redshift.md](amazon-redshift.md) |
+
+A hosted provider that accepts only TLS connections needs `sslmode=require` in the URL, or `PREST_PG_SSL_MODE=require` (`mode = "require"` under `[pg.ssl]`), because pREST's default is `disable`. See [SSL](../get-started/configuring-prest.md#ssl). With the default, Prisma Postgres closes the connection and `prestd` stops at startup with `connect database "postgres": read tcp ...: connection reset by peer`. With `sslmode=require`, v2.6.0 was tested on Prisma Postgres through both its direct host (`db.prisma.io`) and its pooled host (`pooled.db.prisma.io`).
 
 ---
 
@@ -75,7 +77,7 @@ Today: **PostgreSQL** (native), **MySQL 8.0.19+** (native dialect, v2.5.0), and 
 
 ### Is Aurora / Neon / Supabase supported?
 
-Yes, as **Hosted PostgreSQL**. Use the same connection settings as PostgreSQL. See [Aurora PostgreSQL](aurora-postgresql.md).
+Yes, as **Hosted PostgreSQL**. Use the same connection settings as PostgreSQL, with `sslmode=require` when the provider accepts only TLS connections. See [Aurora PostgreSQL](aurora-postgresql.md).
 
 ### When will MariaDB or SQLite work?
 
