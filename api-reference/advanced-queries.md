@@ -71,6 +71,8 @@ Two joins, selecting columns from each table:
 
 With `[access] restrict = true`, each joined table is checked against its own permissions: a table you cannot read adds no columns but still filters rows. See [Permissions — JOINs and restrict](../get-started/permissions.md#joins-and-restrict-v250).
 
+On prest `main` (unreleased), every joined table must be readable (otherwise **403** `table "<name>" is not readable`), both operands of the `ON` clause must be readable columns, and a MySQL join qualified with another database is refused. See [Permissions](../get-started/permissions.md#writes-and-joins-get-the-same-read-check-prest-main-unreleased).
+
 For joins this syntax cannot express, use a [custom query](custom-queries.md).
 
 ### JSONb support

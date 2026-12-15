@@ -45,7 +45,9 @@ When `jwt.default = true` and debug mode is off, you should configure one of the
 | `jwt.jwks` | `PREST_JWT_JWKS` | JSON Web Key Set for asymmetric verification |
 | `jwt.wellknownurl` | `PREST_JWT_WELLKNOWNURL` | OpenID Connect well-known URL to fetch JWKS |
 
-**In v2+ ([#974](https://github.com/prest/prest/pull/974)):** if JWT is enabled but no verification material is configured, JWT middleware is **auto-disabled** with an error log — the server continues to start. When `auth.enabled = true` without `jwt.key`, auth is also auto-disabled.
+**In v2+ ([#974](https://github.com/prest/prest/pull/974)):** if `jwt.default = true` but no verification material is configured, the JWT middleware is **auto-disabled** with an error log — the server continues to start.
+
+**`auth.enabled = true` without a usable `jwt.key` (prest `main`, unreleased):** prestd refuses to start. From v2.4.2 through v2.7.0 it logged an error, switched auth off, and served every data route without authentication (GHSA-6rr5-r952-c2c2). See [HMAC key requirements](#hmac-key-requirements-v242) and [Changes since v2.7.0](../releases/main-since-v2.7.0.md).
 
 > **v2.0.0-rc6 tagged binary:** the rc6 release **refuses to start** in the same situations. See [v2.0.0-rc6](../releases/v2.0.0-rc6.md#jwt-fail-closed-startup-960).
 
@@ -63,7 +65,7 @@ Since **v2.4.2** ([#1017](https://github.com/prest/prest/pull/1017)), pREST vali
 The check is on the byte length of the raw string, so a 32-character ASCII secret satisfies HS256. Measure yours with `printf '%s' "$PREST_JWT_KEY" | wc -c`.
 
 {% hint style="danger" %}
-**An undersized key fails open, not closed.** pREST starts normally, discards the key, and disables the features that need it. `POST /auth` is no longer registered (clients get **404**, not 401) and every route wrapped by the auth middleware **passes through unauthenticated**. With `jwt.default = true` and no JWKS, the JWT middleware is removed from the stack entirely.
+**From v2.4.2 through v2.7.0, with `auth.enabled = true`, an empty or undersized key fails open, not closed.** pREST starts normally, discards the key, and disables the features that need it. `POST /auth` is no longer registered (clients get **404**, not 401) and every route wrapped by the auth middleware **passes through unauthenticated**. With `jwt.default = true` and no JWKS, the JWT middleware is removed from the stack entirely.
 
 Rotate short secrets **before** upgrading, and check startup logs for:
 
@@ -73,7 +75,22 @@ level=ERROR msg="auth disabled: jwt.key is empty"
 ```
 {% endhint %}
 
-A configured `jwt.jwks` or `jwt.wellknownurl` is unaffected — verification continues against the JWKS even when an undersized HMAC key is discarded.
+A configured `jwt.jwks` or `jwt.wellknownurl` is unaffected for `jwt.default` — verification continues against the JWKS even when an undersized HMAC key is discarded.
+
+#### Auth refuses to start without a usable key (prest `main`, unreleased)
+
+{% hint style="warning" %}
+**Requires prest `main` (unreleased)** — GHSA-6rr5-r952-c2c2. See [Changes since v2.7.0](../releases/main-since-v2.7.0.md).
+{% endhint %}
+
+On `main`, prestd no longer starts with auth on and no usable `jwt.key`. Debug mode does not bypass the check, and `jwt.jwks` or `jwt.wellknownurl` does not replace `jwt.key` for `[auth]`, because `/auth` signs and verifies tokens with it.
+
+| Configuration | Startup error |
+|---------------|---------------|
+| `jwt.key` empty or unset | `auth.enabled is true but jwt.key is empty (required to verify HS256 tokens)` |
+| `jwt.key` below the minimum in the table above | `jwt.key is shorter than the minimum required for the configured HMAC algorithm (algo HS256: got 6 bytes, want 32)` |
+
+With `auth.enabled = false` and `jwt.default = true`, nothing changes: a short key is discarded and, with no `jwks` or `wellknownurl`, the default JWT middleware is disabled with an error log.
 
 ### Signature algorithm (`jwt.algo`, v2.4.2)
 
@@ -153,6 +170,21 @@ whitelist = ["^/auth$", "^/_health$", "^/_ready$"]
 - The list can also be set with `PREST_JWT_WHITELIST`, using the space-separated form shown in [Whitelist](#whitelist).
 - This is a configuration choice. It does not change pREST's defaults or behaviour, and it is not tied to a release.
 
+### JWT identity in the ACLs (prest `main`, unreleased)
+
+{% hint style="warning" %}
+**Requires prest `main` (unreleased)** — GHSA-wh3g-mwxc-6g7j. See [Changes since v2.7.0](../releases/main-since-v2.7.0.md).
+{% endhint %}
+
+With `jwt.default = true`, the middleware now passes the verified user on to the rest of the stack:
+
+- Names in [`[[access.users]]`](../get-started/permissions.md#user-level-permissions) and [`[[queries.users]]`](custom-queries.md#database-backed-storage-v220) match the token's `UserInfo.username`, or its `sub` claim when `username` is empty.
+- A numeric `sub` keeps its literal text. Any other non-string `sub` makes the token refused.
+- `sub` is unique only per issuer, so trust a single issuer.
+- The per-user [response cache](../get-started/cache.md#cache-auth-and-acl-order-prest-main-unreleased) key sees the user name.
+
+Before, per-user rules never applied to a caller authenticated by the default JWT middleware, and the cache key saw an empty name.
+
 ### Upgrading from v1
 
 v1 used `[/auth]` as the default whitelist and did not enforce JWT key configuration at startup. See [Upgrading to v2](../get-started/upgrading-to-v2.md) for migration steps.
@@ -213,6 +245,7 @@ created user "alice" (id 1)
 ## Related
 
 - [Configuring pREST — JWT](../get-started/configuring-prest.md#jwt)
+- [Changes since v2.7.0 (unreleased)](../releases/main-since-v2.7.0.md)
 - [v2.4.2 release notes](../releases/v2.4.2.md)
 - [v2.5.2 release notes](../releases/v2.5.2.md)
 - [MCP over HTTP](../get-started/mcp-over-http.md)

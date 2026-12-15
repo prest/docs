@@ -22,6 +22,8 @@ GET /_QUERIES/tenant-a/awesome_folder/example_of_powerful?field1=foo&field2=bar
 
 When the database prefix is omitted, the default database (`pg.database`) is used. Without a registry, the prefix must be `pg.database` or a name listed in `pg.allowed_databases` (v2.5.2); any other name is **400** `database not registered: <name>`.
 
+With a Postgres `[[databases]]` alias that differs from the physical database name, `/_QUERIES/{location}/{script}` with no database in the path is served by the default alias. Available from v2.7.0 ([#1141](https://github.com/prest/prest/pull/1141)). Before, it returned **400** `database not registered: <physical name>`.
+
 {% hint style="warning" %}
 **Interpolated values are screened.** A value written into the SQL text — `'{{.field1}}'` above — becomes part of the statement, so pREST rejects values carrying quotes, `--`, `::`, or (for multi-word values) a SQL keyword. Since **v2.4.2** ([#1023](https://github.com/prest/prest/pull/1023)), a rejected value **fails the request with `400`** rather than being silently replaced by an empty string.
 
@@ -304,7 +306,9 @@ permissions = ["read"]
 | `import_policy` | `skip`, `update`, or `error` when a script already exists |
 | `restrict` | Require auth + script ACL for `/_QUERIES` execution |
 | `register_enabled` | Enable admin CRUD on `/_QUERIES/registry` |
-| `register_admins` | Usernames allowed to use the registry API |
+| `register_admins` | Usernames allowed to use the registry API. A blank entry is ignored (prest `main`, unreleased) |
+
+**prest `main` (unreleased):** with `jwt.default = true`, names in `[[queries.users]]` match the token's `UserInfo.username`, or its `sub` claim when that is empty, so per-user script rules apply to default-JWT callers. See [Auth — JWT identity in the ACLs](auth.md#jwt-identity-in-the-acls-prest-main-unreleased) and [Changes since v2.7.0](../releases/main-since-v2.7.0.md).
 
 **Fail-closed:** `register_enabled` is auto-disabled without `auth.enabled`, `jwt.key`, and a non-empty `register_admins`. `restrict` is auto-disabled without `auth.enabled`.
 

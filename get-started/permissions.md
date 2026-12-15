@@ -195,6 +195,20 @@ GET /db/public/accounts?salary=$gt.1000
 - On a [JOIN](#joins-and-restrict-v250), `table.column` is checked against that table's rule. If the queried table allows `["*"]`, a bare column name must also be readable on every joined table, because SQL resolves it to whichever joined table has that column.
 - `_select` keeps its existing behavior: columns you may not read are dropped silently, and the request is **400** only when none are left.
 
+### Writes and joins get the same read check (prest `main`, unreleased)
+
+{% hint style="warning" %}
+**Requires prest `main` (unreleased)** — see [Changes since v2.7.0](../releases/main-since-v2.7.0.md). GHSA-85q4-xhmq-ghr6, GHSA-4w7f-9j4w-86gp, GHSA-r67c-j9x6-j893, GHSA-vcmj-hc24-8wfw.
+{% endhint %}
+
+On `main`, the read check above also covers the places it used to miss:
+
+- **Writes.** `PUT`, `PATCH`, and `DELETE` run the same check as `GET` on filter, `_or`, and `_join` columns. A column the caller cannot read is **403** `column "x" is not readable on this table`, so a write cannot be used to probe a hidden column. When the caller can read no column of the table, the `fields` of the `write` or `delete` rule decide instead (no `fields`, or `"*"`, means unrestricted), so a delete-only rule honors its `fields` list.
+- **References pREST cannot parse.** A filter key or function argument that the check cannot read as a column name, such as a JSONB key with an extra suffix, the `col$config:tsquery` form, a leading `OR ` inside `_or`, or an aggregate in `_select`, is refused with **403** instead of skipped.
+- **Every joined table.** Each `_join` table must be readable: a table permission plus at least one readable field. This includes a join used only with `_count`. Otherwise the request is **403** `table "<name>" is not readable`. This replaces the [v2.5.0 behavior](#joins-and-restrict-v250) where an unreadable joined table added no columns but still ran.
+- **The `ON` clause.** Both operands of a `_join` `ON` clause must be readable columns, on PostgreSQL, MySQL, and TimescaleDB, even for a plain `$eq`. Otherwise **403**. A clause the SQL builder rejects keeps its **400**.
+- **`_select` on a join.** `schema.table.column` is checked against that table's rule, and a dotted entry that names none of the joined tables is refused.
+
 ### Per-database permissions
 
 When a [database registry](multi-database.md) is active, scope permissions to a specific alias and schema:
@@ -216,7 +230,7 @@ From v2.5.0 ([#1032](https://github.com/prest/prest/pull/1032), [#1033](https://
 
 - **The queried table** must be readable, or the request is **401** `{"error":"authorization required"}`.
 - **Each joined table** goes through the same `[[access.tables]]` and `[[access.users.tables]]` rules for the operation. A readable table adds its permitted `fields`, qualified as `table.column`, or `table.*` when its fields are `["*"]` or it is listed in `ignore_table`.
-- **A joined table you cannot read adds no columns, but the JOIN still runs** — it still filters which rows come back.
+- **A joined table you cannot read adds no columns, but the JOIN still runs** — it still filters which rows come back. On prest `main` (unreleased), the request is **403** `table "<name>" is not readable` instead: see [Writes and joins get the same read check](#writes-and-joins-get-the-same-read-check-prest-main-unreleased).
 - **Without `_select`**, the response carries the queried table's permitted fields plus every permitted joined table's fields.
 - **With `_select`**, a bare name means the queried table; a joined column must be written `table.column` (or `table.*`). Entries you are not permitted to read are dropped silently. If none remain, the request is **400** `you don't have permission for this action, please check the permitted fields for this table`.
 
@@ -245,11 +259,17 @@ fields = ["id", "name"]
 GET /prest/public/friends?_join=inner:users:friends.userid:$eq:users.id&_join=inner:salaries:users.id:$eq:salaries.user_id
 ```
 
-Returns `friends.id`, `friends.userid`, `users.id`, and `users.name` — only for friends whose user has a `salaries` row. No `salaries` column is returned.
+Returns `friends.id`, `friends.userid`, `users.id`, and `users.name` — only for friends whose user has a `salaries` row. No `salaries` column is returned. On prest `main` (unreleased), this request is **403** `table "salaries" is not readable`.
+
+### MySQL `_join` across databases (prest `main`, unreleased)
+
+In MySQL a schema is a database. A `_join` target qualified with another database, such as `other_db.orders`, is **403** `table "<name>" is not readable` before any SQL is built. Before, only the table rules were checked, so tables in databases pREST does not serve could be read. See [MySQL](../databases/mysql.md) and [Changes since v2.7.0](../releases/main-since-v2.7.0.md).
 
 ## User-level permissions
 
 v2 supports per-user table permissions via `[[access.users]]`. The authenticated user's identity (from the JWT `sub` claim or username) is matched against `access.users.name`.
+
+**prest `main` (unreleased):** with `jwt.default = true`, the verified token now reaches the ACLs. `access.users.name` matches the token's `UserInfo.username`, or its `sub` claim when `username` is empty. A numeric `sub` keeps its literal text, and any other non-string `sub` makes the token refused. `sub` is unique only per issuer, so trust a single issuer. Before, per-user rules never applied to a caller authenticated by the default JWT middleware (GHSA-wh3g-mwxc-6g7j). See [Changes since v2.7.0](../releases/main-since-v2.7.0.md) and [Auth](../api-reference/auth.md#jwt-identity-in-the-acls-prest-main-unreleased).
 
 User-level table permissions restrict or extend the global `access.tables` rules for that specific user.
 
@@ -376,6 +396,8 @@ restrict = true  # can access only the tables listed below
 | `_join` to a reserved table (v2.5.2) | **400** `{"error":"table is reserved for pREST internal use"}` |
 | `_select` with no permitted column left, or no `read` fields configured | **400** `you don't have permission for this action, please check the permitted fields for this table` |
 | Filter, `_or`, `_order`, `_count`, or `_groupby` on a column you may not read (v2.5.3) | **403** `{"error":"column \"<name>\" is not readable on this table"}` |
+| Filter, `_or`, or `_join` column on `PUT`, `PATCH`, or `DELETE` you may not read; or a filter or function argument that cannot be parsed as a column (prest `main`, unreleased) | **403** `{"error":"column \"<name>\" is not readable on this table"}` |
+| `_join` to a table you may not read, including with `_count`, or a MySQL `_join` qualified with another database (prest `main`, unreleased) | **403** `table "<name>" is not readable` |
 | Write body sets a column outside the `write` fields (v2.5.3) | **400** `{"error":"column \"<name>\" is not writable on this table"}` |
 | `DELETE`, `PUT`, or `PATCH` with no filter (v2.5.3) | **400** `{"error":"refusing DELETE without a WHERE condition: add a filter query parameter"}` |
 | Same table joined twice, or joined to itself | **400** `table "<name>" is joined more than once: invalid join clause` |
@@ -383,6 +405,7 @@ restrict = true  # can access only the tables listed below
 ## Related
 
 - [Advanced queries — JOIN](../api-reference/advanced-queries.md#join)
+- [Changes since v2.7.0 (unreleased)](../releases/main-since-v2.7.0.md)
 - [v2.5.3 release notes](../releases/v2.5.3.md)
 - [v2.5.2 release notes](../releases/v2.5.2.md)
 - [Multi-database](multi-database.md)

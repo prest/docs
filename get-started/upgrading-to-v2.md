@@ -8,7 +8,7 @@ This guide covers migrating from pREST v1 to v2.
 See [Releases](../releases/README.md) for the full changelog and [v2.6.0 release notes](../releases/v2.6.0.md). If you are still on v2.2.0 or earlier, note that [v2.3.0](../releases/v2.3.0.md) included a critical `_select` SQL-injection fix — upgrade promptly.
 
 {% hint style="danger" %}
-**If you skipped v2.4.2, check your `jwt.key` length before deploying v2.6.0.** From v2.4.2 an HMAC key below the RFC 7518 minimum (32 bytes for HS256, 48 for HS384, 64 for HS512) is discarded at startup. pREST does not refuse to start — it unregisters `/auth` and serves requests unauthenticated. See [Auth — HMAC key requirements](../api-reference/auth.md#hmac-key-requirements-v242) and [v2.4.2 — Upgrading](../releases/v2.4.2.md#upgrading-from-v241).
+**If you skipped v2.4.2, check your `jwt.key` length before deploying v2.6.0.** From v2.4.2 an HMAC key below the RFC 7518 minimum (32 bytes for HS256, 48 for HS384, 64 for HS512) is discarded at startup. pREST does not refuse to start — it unregisters `/auth` and serves requests unauthenticated. See [Auth — HMAC key requirements](../api-reference/auth.md#hmac-key-requirements-v242) and [v2.4.2 — Upgrading](../releases/v2.4.2.md#upgrading-from-v241). prest `main` (unreleased) refuses to start in that case when `auth.enabled = true` ([details](../releases/main-since-v2.7.0.md)).
 {% endhint %}
 
 {% hint style="danger" %}
@@ -144,6 +144,7 @@ JWT behavior depends on which build you run:
 | Build | Missing JWT key when `jwt.default = true` |
 |-------|-------------------------------------------|
 | **v2.0.0+** (current) | JWT middleware **auto-disabled** with error log ([#974](https://github.com/prest/prest/pull/974)) |
+| **prest `main`** (unreleased) | With `auth.enabled = true`, prestd **refuses to start** when `jwt.key` is empty or too short ([details](../releases/main-since-v2.7.0.md)). The `jwt.default` case is unchanged |
 | **v2.0.0-rc6 tag** (historical) | Server **refuses to start** ([#960](https://github.com/prest/prest/pull/960)) |
 
 In **v2+**, `jwt.default` defaults to **`false`** — set `jwt.default = true` explicitly to enable JWT enforcement.
@@ -227,6 +228,6 @@ docker run -d -p 3000:3000 \
 
 For local development without JWT, add `-e PREST_DEBUG=true`.
 
-In **v2+**, the server starts even without `PREST_JWT_KEY`, but JWT will be auto-disabled — check logs.
+In **v2+**, the server starts even without `PREST_JWT_KEY`, but JWT will be auto-disabled — check logs. With `auth.enabled = true`, prest `main` (unreleased) refuses to start without a long enough `jwt.key` ([details](../releases/main-since-v2.7.0.md)).
 
 See [Deploying with Docker](../deployment/deploying-with-docker.md).

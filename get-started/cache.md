@@ -21,6 +21,15 @@ Is a low-level, in-memory, key/value store in pure Go. It persists to disk, is A
 
 We didn't want to depend on an external database (and we can't create tables in the existing database), with this premise we decided to use an embedded database (write in Go language) and BuntDB proved to be the best option at the moment, [here you can see the discussion existing since **2017**](https://github.com/prest/prest/issues/112).
 
+### Cache, auth, and ACL order (prest `main`, unreleased)
+
+On prest `main`, the response cache runs after authentication and the table ACL on each route, so a cached response is only served to a caller who passes both (GHSA-wh3g-mwxc-6g7j). Before, the cache ran first and could serve cached rows to requests that carried no token. The per-user cache key also now sees the verified user name; before it saw an empty one for `jwt.default` callers. See [Changes since v2.7.0](../releases/main-since-v2.7.0.md).
+
+### Request settings and long file names (prest `main`, unreleased)
+
+- With [`pg.request_settings`](configuring-prest.md#request-settings-in-sql) on, the cache key includes a SHA-256 of the settings that SQL sees: method, path, non-credential headers, and verified JWT claims, minus the request-ID header. Row-level-security-filtered responses are never served from one tenant's cache entry to another ([#1166](https://github.com/prest/prest/pull/1166)). The key is unchanged when the setting is off.
+- A cache file name that would exceed 255 bytes now uses a SHA-256 of the slug. Before, such requests were never cached.
+
 ### Configuration for specific endpoint _("advanced")_
 
 Activating the caching system all endpoints in your api will have the caching system active, following the defined default configuration.

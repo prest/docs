@@ -74,6 +74,7 @@ Supported JSON-RPC methods:
 | `initialize` | Returns server info, capabilities, and usage instructions |
 | `tools/list` | Returns the full tool catalog with `inputSchema` per tool |
 | `tools/call` | Executes a named tool with optional arguments |
+| `ping` | Answers with an empty result, `{}` (v2.7.0, [#1129](https://github.com/prest/prest/pull/1129)). Before v2.7.0 it was an unsupported-method error |
 
 Unsupported methods return `400 Bad Request` with `unsupported method`.
 
@@ -462,7 +463,7 @@ The REST routes return **401** for the same message — same rule, different sur
 |---------|--------------|
 | `401` / `403` on `/_mcp` | Auth enabled but credentials missing or invalid — see [Auth](../api-reference/auth.md) |
 | `400 unsupported tool` | Tool name not in the catalog or write operation attempted |
-| `400 unsupported method` | JSON-RPC method other than `initialize`, `tools/list`, or `tools/call` |
+| `400 unsupported method` | JSON-RPC method other than `initialize`, `tools/list`, `tools/call` or `ping` (`ping` is unsupported before v2.7.0) |
 | `400 invalid request` | The body is not valid JSON, or it has no `method`. Unknown request fields are accepted from v2.6.0 and are not a cause. |
 | `protocolVersion` in the `initialize` result differs from the one you sent | pREST does not support the requested revision, so it answered `2025-06-18` with no error (v2.6.0+). Supported: `2025-06-18`, `2025-03-26`, `2024-11-05`. See [Protocol version](#protocol-version). |
 | `400 unsupported column` | `columns`, `filters`, or `order_by` references a column not permitted or not on the table |

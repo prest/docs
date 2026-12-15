@@ -25,21 +25,21 @@ From v2.5.0 every `PREST_PG_<KEY>` connection variable can also be set as `PREST
 | `PREST_CORS_ALLOWHEADERS`            | `Content-Type`   | space-separated request headers a preflight may ask for. Add `Authorization` for browser apps that send a JWT                       |
 | `PREST_CORS_ALLOWMETHODS`            | `GET HEAD POST PUT DELETE OPTIONS` | space-separated methods a preflight may ask for. `PATCH` is not in the default                                    |
 | `PREST_CORS_ALLOWCREDENTIALS`        | `true`           | send `Access-Control-Allow-Credentials: true`. See [CORS Support — Credentials](cors-support.md#credentials)                       |
-| `PREST_GUARD_ENABLED`                | `false`          | prest `main` (unreleased): turn on request security (rate limits, payload inspection, IP lists). See [Request security](request-security.md) |
-| `PREST_GUARD_PASSIVE`                | `false`          | prest `main` (unreleased): log what the guard would refuse, refuse nothing. See [Passive mode](request-security.md#passive-mode) |
-| `PREST_GUARD_RATE_LIMIT`             | `0`              | prest `main` (unreleased): requests each client IP may send per window; `0` turns rate limiting off. See [Rate limits](request-security.md#rate-limits) |
-| `PREST_GUARD_RATE_LIMIT_WINDOW`      | `60`             | prest `main` (unreleased): rate limit window in seconds |
-| `PREST_GUARD_PENETRATION_DETECTION`  | `true`           | prest `main` (unreleased): inspect the path, query, headers and body for attack payloads. See [Payload inspection](request-security.md#payload-inspection) |
-| `PREST_GUARD_MAX_BODY_BYTES`         | `8192`           | prest `main` (unreleased): leading bytes of a request body that are inspected |
-| `PREST_GUARD_BLACKLIST`              |                  | prest `main` (unreleased): **comma-separated** IP addresses and CIDR ranges refused with 403 |
-| `PREST_GUARD_WHITELIST`              |                  | prest `main` (unreleased): comma-separated allowlist; when set, every other client gets 403. See [IP allow and block lists](request-security.md#ip-allow-and-block-lists) |
-| `PREST_GUARD_EXCLUDE_PATHS`          |                  | prest `main` (unreleased): comma-separated paths, with everything below them, that skip every guard check |
-| `PREST_GUARD_TRUSTED_PROXIES`        |                  | prest `main` (unreleased): comma-separated proxy IPs or CIDR ranges whose `X-Forwarded-For` names the client. See [Clients behind a proxy](request-security.md#clients-behind-a-proxy) |
-| `PREST_GUARD_AUTO_BAN`               | `false`          | prest `main` (unreleased): ban a client for an hour after 10 attack payloads of the same kind. See [Auto-ban](request-security.md#auto-ban) |
-| `PREST_GUARD_BLOCK_CLOUD_PROVIDERS`  |                  | prest `main` (unreleased): comma-separated providers whose ranges are refused: `AWS`, `GCP`, `Azure`, `DigitalOcean`, `Linode`, `Vultr` |
-| `PREST_GUARD_REDIS_URL`              |                  | prest `main` (unreleased): Redis URL that shares rate-limit and ban state across instances. See [Several instances](request-security.md#several-instances) |
-| `PREST_GUARD_REDIS_PREFIX`           | `prest_guard`    | prest `main` (unreleased): prefix of the guard's Redis keys |
-| `PREST_GUARD_REDIS_FAIL_OPEN`        | `true`           | prest `main` (unreleased): keep serving on per-instance state when Redis does not answer; `false` answers 500 instead |
+| `PREST_GUARD_ENABLED`                | `false`          | v2.7.0: turn on request security (rate limits, payload inspection, IP lists). See [Request security](request-security.md) |
+| `PREST_GUARD_PASSIVE`                | `false`          | v2.7.0: log what the guard would refuse, refuse nothing. See [Passive mode](request-security.md#passive-mode) |
+| `PREST_GUARD_RATE_LIMIT`             | `0`              | v2.7.0: requests each client IP may send per window; `0` turns rate limiting off. See [Rate limits](request-security.md#rate-limits) |
+| `PREST_GUARD_RATE_LIMIT_WINDOW`      | `60`             | v2.7.0: rate limit window in seconds |
+| `PREST_GUARD_PENETRATION_DETECTION`  | `true`           | v2.7.0: inspect the path, query, headers and body for attack payloads. See [Payload inspection](request-security.md#payload-inspection) |
+| `PREST_GUARD_MAX_BODY_BYTES`         | `8192`           | v2.7.0: leading bytes of a request body that are inspected. A value that is not a whole number that fits an `int` (fractional, overflowing) is invalid ([#1148](https://github.com/prest/prest/pull/1148)) |
+| `PREST_GUARD_BLACKLIST`              |                  | v2.7.0: **comma-separated** IP addresses and CIDR ranges refused with 403 |
+| `PREST_GUARD_WHITELIST`              |                  | v2.7.0: comma-separated allowlist; when set, every other client gets 403. See [IP allow and block lists](request-security.md#ip-allow-and-block-lists) |
+| `PREST_GUARD_EXCLUDE_PATHS`          |                  | v2.7.0: comma-separated paths, with everything below them, that skip every guard check |
+| `PREST_GUARD_TRUSTED_PROXIES`        |                  | v2.7.0: comma-separated proxy IPs or CIDR ranges whose `X-Forwarded-For` names the client. See [Clients behind a proxy](request-security.md#clients-behind-a-proxy) |
+| `PREST_GUARD_AUTO_BAN`               | `false`          | v2.7.0: ban a client for an hour after 10 attack payloads of the same kind. See [Auto-ban](request-security.md#auto-ban) |
+| `PREST_GUARD_BLOCK_CLOUD_PROVIDERS`  |                  | v2.7.0: comma-separated providers whose ranges are refused: `AWS`, `GCP`, `Azure`, `DigitalOcean`, `Linode`, `Vultr` |
+| `PREST_GUARD_REDIS_URL`              |                  | v2.7.0: Redis URL that shares rate-limit and ban state across instances. See [Several instances](request-security.md#several-instances) |
+| `PREST_GUARD_REDIS_PREFIX`           | `prest_guard`    | v2.7.0: prefix of the guard's Redis keys |
+| `PREST_GUARD_REDIS_FAIL_OPEN`        | `true`           | v2.7.0: keep serving on per-instance state when Redis does not answer; `false` answers 500 instead |
 | `PREST_PG_HOST`                      | `127.0.0.1`      | host used to connect                                                                                                                     |
 | `PREST_PG_USER`                      | `postgres`       | user used to connect                                                                                                                     |
 | `PREST_PG_PASS`                      | `postgres`       | password used to connect                                                                                                                 |
@@ -52,7 +52,7 @@ From v2.5.0 every `PREST_PG_<KEY>` connection variable can also be set as `PREST
 | `PREST_PG_SSL_ROOTCERT`              |                  | Postgres connection SSL root certificate                                                                                                 |
 | `PREST_PG_TIMEZONE`                  |                  | v2.6.0: PostgreSQL session time zone, an IANA name such as `America/Sao_Paulo`. Also `PREST_DB_TIMEZONE`. See [Session time zone](#session-time-zone) |
 | `PREST_PG_APPLICATION_NAME`          | `prestd`         | v2.6.0: name pREST's PostgreSQL connections report in `pg_stat_activity`. Also `PREST_DB_APPLICATION_NAME`, which wins. An empty value turns it off. See [Application name](#application-name) |
-| `PREST_PG_REQUEST_SETTINGS`          | `false`          | prest `main` (unreleased): expose each request's method, path, headers and verified JWT claims to SQL as transaction-local settings. Also `PREST_DB_REQUEST_SETTINGS`, which wins. See [Request settings in SQL](#request-settings-in-sql) |
+| `PREST_PG_REQUEST_SETTINGS`          | `false`          | v2.7.0: expose each request's method, path, headers and verified JWT claims to SQL as transaction-local settings. Also `PREST_DB_REQUEST_SETTINGS`, which wins. See [Request settings in SQL](#request-settings-in-sql) |
 | `PREST_PG_ALLOWED_DATABASES`         |                  | v2.5.2: comma-separated extra databases on the `[pg]` host, served with the `[pg]` credentials when no registry is configured. Also `PREST_DB_ALLOWED_DATABASES`. Replaces `PREST_PG_SINGLE`, which is ignored. See [Multi-database](multi-database.md#no-registry-mode-v252). |
 | `PREST_ENGINE`                       | `postgres`       | v2.5.0: `postgres` or `mysql`. Any other value fails startup. See [MySQL](../databases/mysql.md). |
 | `PREST_MYSQL_PREPARE`                | `false`          | MySQL only: `true` uses the binary prepare protocol instead of interpolated parameters. |
@@ -64,7 +64,7 @@ From v2.5.0 every `PREST_PG_<KEY>` connection variable can also be set as `PREST
 | `PREST_CACHE_SUFIXFILE`              | .cache.prestd.db | suffix of the name of the file that is created                                                                                           |
 | `PREST_JWT_DEFAULT`                  | `false`          | v2+: enable default JWT middleware on all routes (except whitelist)                                                                        |
 | `PREST_STUDIO_ENABLED`               | `true`           | v2.2.0+: serve embedded pREST Studio at `/_studio/` (set `false` to disable; returns 404)                                                  |
-| `PREST_JWT_KEY`                      |                  | HMAC secret. v2.4.2+ requires ≥32 bytes for HS256, ≥48 for HS384, ≥64 for HS512                                                            |
+| `PREST_JWT_KEY`                      |                  | HMAC secret. v2.4.2+ requires ≥32 bytes for HS256, ≥48 for HS384, ≥64 for HS512. With `auth.enabled = true`, prest `main` (unreleased) refuses to start without a valid key |
 | `PREST_JWT_ALGO`                     | HS256            | v2.4.2+: the only signature algorithm accepted for verification (case-sensitive). Ignored before v2.4.2                                    |
 | `PREST_JWT_WELLKNOWNURL`             |                  | URL of .wellknown config of IDP used to fetch the JWKS used to verify token signature. Ignored if PREST_JWT_JWKS is set                  | 
 | `PREST_JWT_JWKS`                     |                  | JWKS used to verify token signature. If set, PREST_JWT_WELLKNOWNURL is ignored                                                           | 
@@ -125,7 +125,7 @@ port = 3000
 # allowcredentials = true
 
 # Rate limits, payload inspection and IP lists (see get-started/request-security.md).
-# [guard]   # prest main (unreleased)
+# [guard]   # v2.7.0
 # enabled = true
 # rate_limit = 100   # requests per client IP per window; 0 turns rate limiting off
 # rate_limit_window = 60
@@ -154,7 +154,7 @@ database = "prest"
 # allowed_databases = ["reporting"]   # v2.5.2; pg.single was removed
 # timezone = "America/Sao_Paulo"   # v2.6.0; see Session time zone
 # application_name = "prestd"   # v2.6.0; see Application name
-# request_settings = true   # prest main (unreleased); see Request settings in SQL
+# request_settings = true   # v2.7.0; see Request settings in SQL
 ## or used cloud factor
 # URL = "postgresql://user:pass@localhost/mydatabase/?sslmode=disable"
 
@@ -256,7 +256,13 @@ default = true
 key = "a-secret-of-at-least-32-bytes!!!"
 ```
 
-**HMAC key length (v2.4.2+):** `jwt.key` must meet the RFC 7518 minimum for its algorithm — **32 bytes** for `HS256` (the default), **48** for `HS384`, **64** for `HS512` ([#1017](https://github.com/prest/prest/pull/1017)). A shorter key is **discarded at startup**; pREST keeps serving with `/auth` unregistered and the auth middleware passing requests through unauthenticated. Full detail and the log lines to grep for: [Auth — HMAC key requirements](../api-reference/auth.md#hmac-key-requirements-v242).
+**HMAC key length (v2.4.2+):** `jwt.key` must meet the RFC 7518 minimum for its algorithm — **32 bytes** for `HS256` (the default), **48** for `HS384`, **64** for `HS512` ([#1017](https://github.com/prest/prest/pull/1017)). What happens to a missing or shorter key depends on the version:
+
+- **v2.4.2 to v2.7.0:** the key is **discarded at startup**; pREST keeps serving with `/auth` unregistered and the auth middleware passing requests through unauthenticated.
+- **prest `main` (unreleased):** with `auth.enabled = true`, prestd **refuses to start** on an empty or too-short `jwt.key`, so auth is never switched off silently. Debug mode does not bypass the check, and `jwt.jwks` or `jwt.wellknownurl` does not replace `jwt.key` for `[auth]`, because `/auth` signs and verifies with it. The errors are `auth.enabled is true but jwt.key is empty (required to verify HS256 tokens)` and `jwt.key is shorter than the minimum required for the configured HMAC algorithm (algo HS256: got 6 bytes, want 32)` (GHSA-6rr5-r952-c2c2).
+- **`jwt.default = true` with `auth.enabled = false`:** unchanged. A too-short key is discarded and, without `jwks` or `wellknownurl`, the default JWT middleware is disabled with an error log.
+
+Full detail and the log lines to grep for: [Auth — HMAC key requirements](../api-reference/auth.md#hmac-key-requirements-v242).
 
 **JWT configuration (v2+):** when `jwt.default = true` and no verification material is provided (`jwt.key`, `jwt.jwks`, or `jwt.wellknownurl`), pREST **auto-disables** the JWT middleware and logs an error — the server continues to start ([#974](https://github.com/prest/prest/pull/974), shipped in v2.0.0). When `auth.enabled = true` without `jwt.key`, the auth endpoint is also auto-disabled. This prevents authentication bypass via an empty HMAC key ([GHSA-fj7v-859r-2fm4](https://github.com/prest/prest/security/advisories/GHSA-fj7v-859r-2fm4)).
 
@@ -373,6 +379,8 @@ tables = true
 
 Environment overrides: `PREST_EXPOSE_ENABLED`, `PREST_EXPOSE_DATABASES`, `PREST_EXPOSE_SCHEMAS`, `PREST_EXPOSE_TABLES`.
 
+**prest `main` (unreleased):** with `tables = false`, `GET /{database}/{schema}` and `GET /show/{database}/{schema}/{table}` answer **401** `unauthorized listing`, like `/tables`.
+
 **On MCP (v2.4.1+):** a denied listing removes the matching `prest.list_*` tool from discovery and makes `tools/call` return `400` with `unauthorized listing` (REST returns `401` for the same message). If **any** listing is denied, the per-table `prest.select.{database}.{schema}.{table}` tools are withheld too — their names and descriptions disclose table and column names. `prest.describe_table` and `prest.select_table` remain available, subject to [permissions](permissions.md). See [MCP over HTTP — Safety and limits](mcp-over-http.md#safety-and-limits).
 
 #### Default values for Exposure Settings
@@ -398,6 +406,8 @@ There are 4 options to set on ssl mode:
 | `disable`     | SSL off                          | v2 default when no config file is found                                                                                       |
 | `verify-ca`   | Always SSL                       | verifies that the certificate presented is signed by a trusted CA                                                             |
 | `verify-full` | Always SSL                       | verifies that the certificate presented is signed by a trusted CA and the server host name matches the one in the certificate |
+
+Available from v2.7.0 ([#1134](https://github.com/prest/prest/pull/1134)): the Postgres user, password, database, host and SSL file paths may contain spaces, quotes or backslashes. pREST quotes them in the connection string. Before v2.7.0, a value like that stopped prestd at startup with `missing "=" after ...`.
 
 ### Session time zone
 
@@ -458,7 +468,7 @@ To show it in the PostgreSQL log, add `%a` to `log_line_prefix`, for example `lo
 ### Request settings in SQL
 
 {% hint style="warning" %}
-**Requires prest `main` (unreleased)** — [#1140](https://github.com/prest/prest/pull/1140).
+Available from v2.7.0 ([#1140](https://github.com/prest/prest/pull/1140)).
 {% endhint %}
 
 Set `pg.request_settings` to let SQL see who is calling and how. Views, functions, triggers, column defaults and row level security policies can then authorize and audit by caller, instead of relying only on the `[access]` lists in `prest.toml`:
@@ -503,7 +513,7 @@ Only the credential headers listed above are left out of `request.headers`. Stri
 
 Row level security never applies to superusers or `BYPASSRLS` roles, and applies to a table's owner only with `FORCE ROW LEVEL SECURITY`. Connect pREST as a role that is none of these.
 
-The [response cache](cache.md) keys responses by URL and `/auth` user only. Leave it off for endpoints whose result depends on other claims or on headers.
+In v2.7.0 the [response cache](cache.md) keys responses by URL and user only, so leave it off for endpoints whose result depends on other claims or on headers. On prest `main` (unreleased) this is handled for you: with `pg.request_settings` on, the cache key also includes a SHA-256 digest of the settings SQL sees (method, path, non-credential headers and verified JWT claims, minus the request ID header), so a row level security filtered response is never served to another tenant. The key is unchanged while the setting is off.
 {% endhint %}
 
 Each statement costs a `BEGIN`, a `set_config` and a `COMMIT` more, and is prepared in its transaction instead of being reused from the `pg.cache` statement cache. That is why the key is opt-in.
@@ -569,15 +579,15 @@ Since **v2.0.0** ([#974](https://github.com/prest/prest/pull/974)), pREST does n
 | Invalid database registry entry | Entry skipped with warning |
 | Unreachable registry entry (v2.5.2) | Served lazily; answers `503` `database unavailable` until it connects |
 | `pg.single` / `PREST_PG_SINGLE` set (v2.5.2) | Ignored with a warning — see [Multi-database](multi-database.md#migrating-from-pgsingle) |
-| Unsafe JWT/auth config | JWT or auth auto-disabled with error log |
-| HMAC `jwt.key` below the RFC 7518 minimum (v2.4.2+) | Key discarded, then auth/JWT auto-disabled with error log — see [Auth](../api-reference/auth.md#hmac-key-requirements-v242) |
+| Unsafe JWT/auth config | JWT or auth auto-disabled with error log. Exception: with `auth.enabled = true`, prest `main` (unreleased) refuses to start instead — see [JWT](#jwt) |
+| HMAC `jwt.key` below the RFC 7518 minimum (v2.4.2+) | Key discarded, then auth/JWT auto-disabled with error log. With `auth.enabled = true`, prest `main` (unreleased) refuses to start instead — see [Auth](../api-reference/auth.md#hmac-key-requirements-v242) |
 | Invalid `pg.timezone` or `?timezone=` (v2.6.0+) | Ignored with a warning; the server default zone is used — see [Session time zone](#session-time-zone) |
 | `http.allowed_hosts` with entries but no host name in them (v2.6.0+) | Error log; every request gets 400 instead of the check being turned off — see [Allowed hosts](#allowed-hosts) |
 | Invalid `http.request_id_header` (v2.6.0+) | Ignored with a warning; request IDs stay off — see [Request IDs](#request-ids) |
-| Invalid `pg.request_settings` (prest `main`, unreleased) | Ignored with a warning; request settings stay off — see [Request settings in SQL](#request-settings-in-sql) |
-| Invalid `[guard]` value (prest `main`, unreleased); for a boolean or number, even with the guard off | Error log; every request gets 500 instead of the guard being turned off — see [Request security](request-security.md#invalid-configuration) |
+| Invalid `pg.request_settings` (v2.7.0+) | Ignored with a warning; request settings stay off — see [Request settings in SQL](#request-settings-in-sql) |
+| Invalid `[guard]` value (v2.7.0+), including an integer that does not fit an `int`; for a boolean or number, even with the guard off | Error log; every request gets 500 instead of the guard being turned off — see [Request security](request-security.md#invalid-configuration) |
 
-Startup still fails on a few errors that cannot fall back safely: an unknown `engine` value, a MySQL connection without a user or database (v2.5.0), a registry where **every** entry is unreachable (v2.5.2), and, from v2.6.0, a `PREST_CONFIG_JSON` document that cannot be applied (see [Configuration as JSON](#configuration-as-json)).
+Startup still fails on a few errors that cannot fall back safely: an unknown `engine` value, a MySQL connection without a user or database (v2.5.0), a registry where **every** entry is unreachable (v2.5.2), from v2.6.0, a `PREST_CONFIG_JSON` document that cannot be applied (see [Configuration as JSON](#configuration-as-json)), and, on prest `main` (unreleased), `auth.enabled = true` with an empty or too-short `jwt.key` (see [JWT](#jwt)).
 
 ### Multi-database
 
@@ -613,6 +623,8 @@ db_statement = false
 | `metrics_interval` | `PREST_OTEL_METRICS_INTERVAL` | `15s` | Metric export period |
 | `insecure` | `PREST_OTEL_INSECURE` | `false` | Disable TLS to collector (local/dev) |
 | `db_statement` | `PREST_OTEL_DB_STATEMENT` | `false` | Record SQL text on DB spans (trusted environments only) |
+
+Available from v2.7.0 ([#1154](https://github.com/prest/prest/pull/1154)): the upgraded otelhttp made the server body-size metrics opt-in. At startup pREST sets `OTEL_GO_X_HTTP_METRICS_OPTIN=http.server.request.body.size,http.server.response.body.size` when the variable is unset, so `http.server.request.body.size` and `http.server.response.body.size` keep being exported. Any value you set, even an empty one, is left alone.
 
 If the exporter can't be built at startup, pREST logs a warning and keeps serving with telemetry disabled — setup fails closed. A self-contained SigNoz stack lives under `dev/signoz/` in the pREST repo (`make signoz-up` / `make signoz-down`) for local viewing. See [v2.4.0 release notes](../releases/v2.4.0.md).
 
@@ -677,7 +689,7 @@ A value that does not qualify is replaced, never rejected.
 ### Request security
 
 {% hint style="warning" %}
-**Requires prest `main` (unreleased)** — [#1044](https://github.com/prest/prest/pull/1044).
+Available from v2.7.0 ([#1044](https://github.com/prest/prest/pull/1044)).
 {% endhint %}
 
 `[guard]` is an opt-in middleware for per-client rate limits, attack payload inspection, IP allow and block lists, auto-bans and cloud provider range blocking, with optional shared state in Redis. It is off by default. See [Request security](request-security.md).
@@ -706,6 +718,8 @@ For multi-database deployments, prefer `/_ready` over `/_health` as the readines
 - [Custom Queries](../api-reference/custom-queries.md)
 - [Auth](../api-reference/auth.md)
 - [Request security](request-security.md)
+- [Changes since v2.7.0 (unreleased)](../releases/main-since-v2.7.0.md)
+- [v2.7.0 release notes](../releases/v2.7.0.md)
 - [v2.6.0 release notes](../releases/v2.6.0.md)
 - [v2.4.2 release notes](../releases/v2.4.2.md)
 - [v2.4.1 release notes](../releases/v2.4.1.md)

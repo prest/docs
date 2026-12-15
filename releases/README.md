@@ -1,12 +1,38 @@
 # Releases
 
-**Latest v2 release:** [v2.6.0](v2.6.0.md) (18 Nov 2026) — feature release: request IDs (`http.request_id_header`), `pg.application_name`, MCP `protocolVersion` negotiation, `PREST_CONFIG_JSON`, `http.allowed_hosts`, `pg.timezone`, a configurable `/auth` token lifetime (`auth.token_ttl`), `prestd auth create-user`, `$contains` on array columns, and `rows`/`columns`/msgpack renderers. It fixes no security advisory and includes every v2.5.3 fix.
+**Latest published v2 release:** [v2.6.0](v2.6.0.md) (18 Nov 2026) — feature release: request IDs (`http.request_id_header`), `pg.application_name`, MCP `protocolVersion` negotiation, `PREST_CONFIG_JSON`, `http.allowed_hosts`, `pg.timezone`, a configurable `/auth` token lifetime (`auth.token_ttl`), `prestd auth create-user`, `$contains` on array columns, and `rows`/`columns`/msgpack renderers. It fixes no security advisory and includes every v2.5.3 fix.
+
+**Latest tag:** [v2.7.0](v2.7.0.md) (9 Dec 2026) — tagged, but its images and binaries are not published yet; install it with `go install github.com/prest/prest/v2/cmd/prestd@v2.7.0`.
 
 For stable v1 releases, see [GitHub Releases](https://github.com/prest/prest/releases/latest).
 
 ## Unreleased (main)
 
-Work merged after v2.6.0 is listed in [Changes since v2.6.0](main-since-v2.6.0.md).
+Work merged after v2.7.0 is listed in [Changes since v2.7.0](main-since-v2.7.0.md). Most of it is security fixes:
+
+| Area | Change |
+|------|--------|
+| Auth | With `auth.enabled = true`, `prestd` refuses to start on an empty or too-short `jwt.key` instead of switching auth off (GHSA-6rr5-r952-c2c2) |
+| JWT | `jwt.default` tokens reach `[[access.users]]` and `[[queries.users]]` by `username` or `sub`; the response cache runs after auth and the ACL (GHSA-wh3g-mwxc-6g7j) |
+| Field ACL | Writes, `_join` tables and ON clauses, unparsed filter references and `schema.table.column` selects are checked against the field ACL and get **403** (GHSA-85q4-xhmq-ghr6, GHSA-4w7f-9j4w-86gp, GHSA-r67c-j9x6-j893, GHSA-vcmj-hc24-8wfw) |
+| Cache | Cache key includes request settings when `pg.request_settings` is on ([#1166](https://github.com/prest/prest/pull/1166)) |
+| Catalog | `/{database}/{schema}` and `/show/...` answer **401** with `[expose] tables = false` ([#1166](https://github.com/prest/prest/pull/1166)) |
+
+Before the next release, check `jwt.key` wherever auth is on. See [Before you upgrade to the next release](main-since-v2.7.0.md#before-you-upgrade-to-the-next-release).
+
+## v2.7.0 highlights
+
+| Area | Change |
+|------|--------|
+| Security | Opt-in `[guard]` request security middleware: rate limits, payload inspection, IP lists, auto-ban, Redis-shared state ([#1044](https://github.com/prest/prest/pull/1044), [#1148](https://github.com/prest/prest/pull/1148)) |
+| API | `_renderer=csv` ([#1113](https://github.com/prest/prest/pull/1113)) |
+| Postgres | `pg.request_settings` hands request headers and verified JWT claims to SQL for row-level security ([#1140](https://github.com/prest/prest/pull/1140)) |
+| Postgres | Connection values with spaces, quotes or backslashes work ([#1134](https://github.com/prest/prest/pull/1134)); booleans and `null` kept in array values ([#1136](https://github.com/prest/prest/pull/1136)); credentials redacted in adapter logs ([#1147](https://github.com/prest/prest/pull/1147)) |
+| MCP | `ping` answers with an empty result ([#1129](https://github.com/prest/prest/pull/1129)) |
+| Queries | `/_QUERIES` without a database works behind a PostgreSQL alias ([#1141](https://github.com/prest/prest/pull/1141)) |
+| Studio | Fixes found by a new end-to-end harness ([#1122](https://github.com/prest/prest/pull/1122)) |
+
+See [v2.7.0 release notes](v2.7.0.md) and [Changes since v2.6.0 (in v2.7.0)](main-since-v2.6.0.md). Before upgrading, read [Upgrading from v2.6.0](v2.7.0.md#upgrading-from-v260).
 
 ## v2.6.0 highlights
 

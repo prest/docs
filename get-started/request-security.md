@@ -9,7 +9,7 @@ description: >-
 Turn on `[guard]` to rate-limit each client, refuse requests that carry attack payloads, and allow or block client IP addresses before pREST runs auth or queries the database. The guard is off by default, and while it is off pREST behaves exactly as before.
 
 {% hint style="warning" %}
-**Requires prest `main` (unreleased)** — [#1044](https://github.com/prest/prest/pull/1044).
+Available from v2.7.0 ([#1044](https://github.com/prest/prest/pull/1044)).
 {% endhint %}
 
 The guard runs inside pREST on the [guard-core](https://github.com/rennf93/guard-core-go) engine. It complements a reverse proxy or gateway in front of pREST; it does not replace one.
@@ -280,7 +280,7 @@ The guard fails closed. If a `[guard]` value cannot be used, prestd still starts
 A value is invalid when:
 
 * `enabled`, `passive`, `penetration_detection`, `auto_ban` or `redis_fail_open` is not a boolean, such as `yes` or `on`. `true`, `false`, `1` and `0` work.
-* `rate_limit`, `rate_limit_window` or `max_body_bytes` is not a whole number, such as `100/min` or `2.5`, `rate_limit` is negative, or `rate_limit_window` or `max_body_bytes` is `0` or less.
+* `rate_limit`, `rate_limit_window` or `max_body_bytes` is not a whole number, such as `100/min` or `2.5`, `rate_limit` is negative, or `rate_limit_window` or `max_body_bytes` is `0` or less. An integer that does not fit Go's `int` is invalid too: a fractional or overflowing number, `±Inf`, or on a 32-bit build anything above 2^31-1, `max_body_bytes` included (v2.7.0, [#1148](https://github.com/prest/prest/pull/1148)).
 * A `blacklist`, `whitelist` or `trusted_proxies` entry is not an IP address or CIDR range.
 * A `block_cloud_providers` name is unknown.
 * Redis is unreachable when prestd starts and `redis_fail_open = false`.
@@ -312,5 +312,5 @@ The first two cases apply even while the guard is off. A boolean or number in `[
 * [Allowed hosts](configuring-prest.md#allowed-hosts)
 * [Auth](../api-reference/auth.md)
 * [Deploying with Docker](../deployment/deploying-with-docker.md)
-* [Changes since v2.6.0 (unreleased)](../releases/main-since-v2.6.0.md)
+* [v2.7.0 release notes](../releases/v2.7.0.md)
 * [Acronyms — HTTP](../prestd/acronyms.md#http) · [JWT](../prestd/acronyms.md#jwt)

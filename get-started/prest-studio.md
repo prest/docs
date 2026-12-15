@@ -68,6 +68,10 @@ Connect to `/_mcp`, search and invoke tools with generated forms (or raw JSON), 
 
 ---
 
+Available from v2.7.0 ([#1122](https://github.com/prest/prest/pull/1122)): Studio fixes include an absolute Copy URL, typed MCP form arguments, a working `tsquery` filter, a refetch after you save a token, exact big numbers, no sequences listed as tables, and a `404` for missing assets.
+
+---
+
 ## MVP limits
 
 Studio does **not** (yet): mutate data, run a SQL editor, manage migrations or ACL UI, author MCP tools, or keep server-side request history.

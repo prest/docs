@@ -13,7 +13,7 @@ HTTP method `GET`
 | `?_select={field name 1},{field name 2}` | Limit fields list on result. Comma-separated field names are whitespace-trimmed (`id, name` is equivalent to `id,name`). Values are validated — see [`_select` field validation](#_select-field-validation-v230). |
 | `?_count={field name}`                   | Count per field - `*` representation all fields                                                                                                                                            |
 | `?_count_first=true`                     | Query string `_count` returns a list, passing this parameter will return the first record as a non-list object, **by default** this parameter is set to `false` (_return list non-object_) |
-| `?_renderer={format}`                    | Set the response format: `json` (by default), `xml`, `rows`, `columns`, `msgpack` or `csv` (`rows`, `columns` and `msgpack`: v2.6.0+; `csv`: prest `main`, unreleased). See [Response formats](#response-formats-_renderer) below.                                                     |
+| `?_renderer={format}`                    | Set the response format: `json` (by default), `xml`, `rows`, `columns`, `msgpack` or `csv` (`rows`, `columns` and `msgpack`: v2.6.0+; `csv`: v2.7.0). See [Response formats](#response-formats-_renderer) below.                                                     |
 | `?_distinct=true`                        | `DISTINCT` clause with SELECT                                                                                                                                                              |
 | `?_order={FIELD}`                        | `ORDER BY` in sql query. For `DESC` order, use the prefix `-`. For _multiple_ orders, the fields are separated by comma `fieldname01,-fieldname02,fieldname03`                             |
 | `?_groupby={FIELD}`                      | `GROUP BY` in sql query, The grouper is more complicated, a topic has been created to describe how to use                                                                                  |
@@ -76,7 +76,7 @@ Since **v2.3.0** ([#1002](https://github.com/prest/prest/pull/1002), [GHSA-qvx3-
 
 Aggregates are limited to `SUM`, `AVG`, `MAX`, `MIN`, `STDDEV`, `VARIANCE`. Anything else — subselects, `pg_*` probing, or extra parentheses — returns **`400` `ErrInvalidIdentifier`**. `_count` field names are quoted in the generated SQL (`, celphone` → `, "celphone"`).
 
-With [`_join`](advanced-queries.md#join), a bare name refers to the queried table; qualify joined columns as `table.column`. Under `[access] restrict = true`, entries you may not read are dropped, and if none remain the request is **400** — see [Permissions — JOINs and restrict](../get-started/permissions.md#joins-and-restrict-v250).
+With [`_join`](advanced-queries.md#join), a bare name refers to the queried table; qualify joined columns as `table.column`. Under `[access] restrict = true`, entries you may not read are dropped, and if none remain the request is **400** — see [Permissions — JOINs and restrict](../get-started/permissions.md#joins-and-restrict-v250). On prest `main` (unreleased), a joined `schema.table.column` entry is checked against that table's rule and a dotted entry naming no joined table is refused: see [Permissions](../get-started/permissions.md#writes-and-joins-get-the-same-read-check-prest-main-unreleased).
 
 For projections that need arbitrary SQL expressions, use a [custom query](custom-queries.md) instead.
 
@@ -216,7 +216,7 @@ Every response is JSON unless the request sets `_renderer`. It applies to every 
 | `rows`             | v2.6.0: column names once in `metadata`, then one array of values per row  | `application/json` |
 | `columns`          | v2.6.0: column names once in `metadata`, then one array of values per column | `application/json` |
 | `msgpack`          | v2.6.0: the JSON response encoded as [MessagePack](https://msgpack.org)    | `application/vnd.msgpack` |
-| `csv`              | prest `main` (unreleased): a header record of column names, then one record per row | `text/csv; charset=utf-8` |
+| `csv`              | v2.7.0: a header record of column names, then one record per row | `text/csv; charset=utf-8` |
 
 Any other `_renderer` value is ignored, and the response is JSON.
 
@@ -276,9 +276,7 @@ GET /db/public/employees?_select=name,age&_renderer=msgpack
 
 #### CSV
 
-{% hint style="warning" %}
-**Requires prest `main` (unreleased)** — [#1113](https://github.com/prest/prest/pull/1113).
-{% endhint %}
+Available from v2.7.0 ([#1113](https://github.com/prest/prest/pull/1113)).
 
 `csv` returns the rows as CSV, for spreadsheets, BI tools and import scripts: a header record with the column names, then one record per row.
 

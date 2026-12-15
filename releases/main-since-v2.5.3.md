@@ -36,5 +36,5 @@ Details: [v2.6.0 release notes](v2.6.0.md).
 
 - [v2.6.0 release notes](v2.6.0.md)
 - [v2.5.3 release notes](v2.5.3.md)
-- [Changes since v2.6.0 (unreleased)](main-since-v2.6.0.md)
+- [Changes since v2.6.0 (in v2.7.0)](main-since-v2.6.0.md)
 - [Releases](README.md)

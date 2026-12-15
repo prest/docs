@@ -84,6 +84,7 @@ From **v2.5.1** ([#1056](https://github.com/prest/prest/pull/1056)):
 - **No SQL `RETURNING`.** Insert is followed by `SELECT *` in the same transaction. `UPDATE`/`DELETE` without `_returning` return `{"rows_affected": n}`. With `_returning`, pREST emulates the row image inside a `REPEATABLE READ` transaction.
 - **`Prest-Batch-Method: copy`** is a transactional multi-row `INSERT`, not `LOAD DATA`. Batch insert uses the union of keys. A missing key is SQL `DEFAULT`.
 - **No `FULL` join.** `INNER`, `LEFT`, `RIGHT`, and `CROSS` are generated.
+- **No `_join` across databases (prest `main`, unreleased).** A `_join` target qualified with another database is **403** `table "<name>" is not readable` before any SQL is built. See [Permissions](../get-started/permissions.md#mysql-_join-across-databases-prest-main-unreleased) and [Changes since v2.7.0](../releases/main-since-v2.7.0.md).
 - **`$ilike` is `LIKE`.** Case follows the column collation. pREST does not wrap the column in `LOWER()`.
 - **`$all`, `$contains` (added for Postgres array columns in v2.6.0, [#1094](https://github.com/prest/prest/pull/1094); MySQL still refuses it), ltree, `$tsquery`, and `vecdist` error** with `unsupported operator`.
 - **Scripts** use `?` placeholders and backtick `ident`, not Postgres `$n` and double quotes.

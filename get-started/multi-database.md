@@ -51,7 +51,7 @@ GET /postgres/public/users
 GET /timescaledb/public/metrics
 ```
 
-Script routes accept an optional database prefix (`/_QUERIES/{database}/{queriesLocation}/{script}`). When omitted, the default database (`pg.database`) is used.
+Script routes accept an optional database prefix (`/_QUERIES/{database}/{queriesLocation}/{script}`). When omitted, the default database (`pg.database`) is used. Since v2.7.0 ([#1141](https://github.com/prest/prest/pull/1141)) this also holds when the default Postgres alias differs from the physical database name; before, `/_QUERIES/{queriesLocation}/{script}` answered `400` `database not registered: <physical name>`.
 
 Request flow: validate alias → select adapter (registry) → open or reuse pool → execute query.
 
@@ -154,6 +154,7 @@ rootcert = "/etc/prest/certs/ca.crt"
 - Connection pools use the profile's `database`, `host`, and credentials (e.g. `app_a` on `cluster-a.example.com`).
 - Without a registry, the path segment is the physical database name (`pg.database` or a `pg.allowed_databases` entry).
 - On MySQL, `{schema}` is a database: with a registry it must be the alias's own database (v2.5.1); without one it must equal `{database}` (v2.5.2). Anything else is **404**.
+- Since v2.7.0 ([#1134](https://github.com/prest/prest/pull/1134)), Postgres connection values (user, password, database, host, SSL file paths) that contain a space, quote or backslash are quoted in the DSN. Before, prestd failed to start with `missing "=" after ...`.
 
 ---
 

@@ -25,8 +25,12 @@ If this is your first install, start with [Start with Docker](start-with-docker.
 * **Docker:** `prest/prest:v2.6.0`
 * **Go:** `go install github.com/prest/prest/v2/cmd/prestd@v2.6.0`
 
+{% hint style="info" %}
+**[v2.7.0](../releases/v2.7.0.md) is tagged** (9 Dec 2026) with the opt-in `[guard]` request security middleware, a `csv` renderer, `pg.request_settings` and MCP `ping`. Its images and binaries are not published yet; `go install github.com/prest/prest/v2/cmd/prestd@v2.7.0` works. Work merged after it, mostly security fixes, is in [Changes since v2.7.0 (unreleased)](../releases/main-since-v2.7.0.md).
+{% endhint %}
+
 {% hint style="warning" %}
-`jwt.key` must be at least 32 bytes for HS256 from v2.4.2 — a shorter key is discarded at startup and auth disables itself rather than failing the start. See [Auth — HMAC key requirements](../api-reference/auth.md#hmac-key-requirements-v242).
+`jwt.key` must be at least 32 bytes for HS256 from v2.4.2 — a shorter key is discarded at startup and auth disables itself rather than failing the start. From the next release (prest `main`, unreleased), `prestd` refuses to start instead when `auth.enabled = true`. See [Auth — HMAC key requirements](../api-reference/auth.md#hmac-key-requirements-v242).
 {% endhint %}
 * **MCP adapter:** `brew install prest/tap/prest-mcp` or see [Install pREST MCP Adapter](../ai/install-prest-mcp.md)
 
@@ -38,4 +42,4 @@ Database support labels: [Databases](../databases/README.md).
 - [Acronyms](../prestd/acronyms.md) ([REST](../prestd/acronyms.md#rest), [MCP](../prestd/acronyms.md#mcp))
 - [Databases](../databases/README.md)
 - [Get Started](../get-started/README.md)
-- [v2.6.0 release notes](../releases/v2.6.0.md) · [v2.5.3 release notes](../releases/v2.5.3.md) · [v2.5.2 release notes](../releases/v2.5.2.md)
+- [v2.7.0 release notes](../releases/v2.7.0.md) · [v2.6.0 release notes](../releases/v2.6.0.md) · [v2.5.3 release notes](../releases/v2.5.3.md) · [v2.5.2 release notes](../releases/v2.5.2.md)
