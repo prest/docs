@@ -38,7 +38,7 @@ Parameters:
    * `right`
    * `full` — not on [MySQL](../databases/mysql.md#known-limitations)
    * `cross`
-2. **Table** used in the join — `table` or `schema.table`
+2. **Table** used in the join — `table` or `schema.table`. From v2.8.0, a bare `table` is read from the `{SCHEMA}` in the URL, not through `search_path`; write `schema.table` for a table of another schema
 3. **Table.field** - table name **dot** field
 4. Operator:
    * `$eq`
@@ -68,10 +68,11 @@ Two joins, selecting columns from each table:
 * Joining the queried table itself, or the same table twice (with or without a schema prefix): `table "<name>" is joined more than once: invalid join clause`.
 * Any type other than the five above, for example `outer`: `invalid join clause`.
 * Joining a [reserved table](../get-started/permissions.md#reserved-tables-v252) such as `prest_users` (v2.5.2): `table is reserved for pREST internal use`.
+* A table with three or more parts, such as `a.b.c` (v2.8.0): `invalid join target`. On MySQL it is **403**.
 
-With `[access] restrict = true`, each joined table is checked against its own permissions: a table you cannot read adds no columns but still filters rows. See [Permissions — JOINs and restrict](../get-started/permissions.md#joins-and-restrict-v250).
+With `[access] restrict = true`, each joined table is checked against its own permissions: from v2.8.0, every joined table must be readable (otherwise **403** `table "<name>" is not readable`), and so must both columns of the `ON` clause. Before, a table you could not read added no columns but still filtered rows. See [Permissions — JOINs and restrict](../get-started/permissions.md#joins-and-restrict-v250).
 
-On prest `main` (unreleased), every joined table must be readable (otherwise **403** `table "<name>" is not readable`), both operands of the `ON` clause must be readable columns, and a MySQL join qualified with another database is refused. See [Permissions](../get-started/permissions.md#writes-and-joins-get-the-same-read-check-prest-main-unreleased).
+On MySQL, a join qualified with another database is refused with **403** (v2.8.0).
 
 For joins this syntax cannot express, use a [custom query](custom-queries.md).
 
@@ -108,7 +109,7 @@ Is native feature of PostgreSQL since version 8.3, read more [here](https://www.
 
 > A tsquery value stores lexemes that are to be searched for, and combines them honoring the Boolean operators & (AND), | (OR), and ! (NOT). Parentheses can be used to enforce grouping of the operators. `SELECT 'fat & rat'::tsquery;`
 
-> **Security note (v2 rc5):** tsquery input validation was hardened ([#940](https://github.com/prest/prest/pull/940)). Always pass well-formed tsquery values — do not rely on pREST to sanitize malformed input.
+> **Security note:** from v2.8.0, the value and the language are sent as bound parameters. Up to v2.7.0 they were written into the SQL text, which allowed SQL injection on sessions with `standard_conforming_strings = off` (GHSA-cjh5-49mf-7224): upgrade. A malformed tsquery value is **400** `syntax error in tsquery`.
 
 ```
 ?FIELD:tsquery=VALUE

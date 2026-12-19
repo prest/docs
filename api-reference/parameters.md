@@ -76,7 +76,7 @@ Since **v2.3.0** ([#1002](https://github.com/prest/prest/pull/1002), [GHSA-qvx3-
 
 Aggregates are limited to `SUM`, `AVG`, `MAX`, `MIN`, `STDDEV`, `VARIANCE`. Anything else — subselects, `pg_*` probing, or extra parentheses — returns **`400` `ErrInvalidIdentifier`**. `_count` field names are quoted in the generated SQL (`, celphone` → `, "celphone"`).
 
-With [`_join`](advanced-queries.md#join), a bare name refers to the queried table; qualify joined columns as `table.column`. Under `[access] restrict = true`, entries you may not read are dropped, and if none remain the request is **400** — see [Permissions — JOINs and restrict](../get-started/permissions.md#joins-and-restrict-v250). On prest `main` (unreleased), a joined `schema.table.column` entry is checked against that table's rule and a dotted entry naming no joined table is refused: see [Permissions](../get-started/permissions.md#writes-and-joins-get-the-same-read-check-prest-main-unreleased).
+With [`_join`](advanced-queries.md#join), a bare name refers to the queried table; qualify joined columns as `table.column`. Under `[access] restrict = true`, entries you may not read are dropped, and if none remain the request is **400** — see [Permissions — JOINs and restrict](../get-started/permissions.md#joins-and-restrict-v250). From v2.8.0, a joined `schema.table.column` entry is checked against that table's rule and a dotted entry naming no joined table is refused: see [Permissions](../get-started/permissions.md#writes-and-joins-get-the-same-read-check-v280).
 
 For projections that need arbitrary SQL expressions, use a [custom query](custom-queries.md) instead.
 

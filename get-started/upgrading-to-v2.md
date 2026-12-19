@@ -2,13 +2,18 @@
 
 This guide covers migrating from pREST v1 to v2.
 
-- **Latest stable v2:** [v2.6.0](https://github.com/prest/prest/releases/tag/v2.6.0)
+- **Latest published v2:** [v2.6.0](https://github.com/prest/prest/releases/tag/v2.6.0)
 - **Docker:** `prest/prest:v2.6.0`
+- **Latest tag:** [v2.8.0](../releases/v2.8.0.md), a security release — Go install only until its images and binaries are published
 
 See [Releases](../releases/README.md) for the full changelog and [v2.6.0 release notes](../releases/v2.6.0.md). If you are still on v2.2.0 or earlier, note that [v2.3.0](../releases/v2.3.0.md) included a critical `_select` SQL-injection fix — upgrade promptly.
 
 {% hint style="danger" %}
-**If you skipped v2.4.2, check your `jwt.key` length before deploying v2.6.0.** From v2.4.2 an HMAC key below the RFC 7518 minimum (32 bytes for HS256, 48 for HS384, 64 for HS512) is discarded at startup. pREST does not refuse to start — it unregisters `/auth` and serves requests unauthenticated. See [Auth — HMAC key requirements](../api-reference/auth.md#hmac-key-requirements-v242) and [v2.4.2 — Upgrading](../releases/v2.4.2.md#upgrading-from-v241). prest `main` (unreleased) refuses to start in that case when `auth.enabled = true` ([details](../releases/main-since-v2.7.0.md)).
+**v2.7.0 and earlier are affected by the issues fixed in v2.8.0**, among them an SQL injection in `:tsquery` filters and auth that switched itself off on a bad `jwt.key`. From v2.8.0, with `restrict = true`, write filters and joins need read access to every column they use. See [v2.8.0 — Upgrading](../releases/v2.8.0.md#upgrading-from-v270).
+{% endhint %}
+
+{% hint style="danger" %}
+**If you skipped v2.4.2, check your `jwt.key` length before deploying v2.6.0.** From v2.4.2 an HMAC key below the RFC 7518 minimum (32 bytes for HS256, 48 for HS384, 64 for HS512) is discarded at startup. pREST does not refuse to start — it unregisters `/auth` and serves requests unauthenticated. See [Auth — HMAC key requirements](../api-reference/auth.md#hmac-key-requirements-v242) and [v2.4.2 — Upgrading](../releases/v2.4.2.md#upgrading-from-v241). v2.8.0 refuses to start in that case when `auth.enabled = true` ([details](../api-reference/auth.md#auth-refuses-to-start-without-a-usable-key-v280)).
 {% endhint %}
 
 {% hint style="danger" %}
@@ -25,7 +30,13 @@ MCP over HTTP requires v2.1.0 or later. Studio requires v2.2.0 or later — [pRE
 
 ## 1. Choose your build
 
-**v2.6.0 (recommended):**
+**v2.8.0 (recommended, security release):**
+
+- **Go install:** `go install github.com/prest/prest/v2/cmd/prestd@v2.8.0`
+- **Docker and binaries:** not published yet
+- **Upgrading from v2.7.0:** [v2.8.0 release notes](../releases/v2.8.0.md#upgrading-from-v270)
+
+**v2.6.0** (latest published images and binaries; affected by the issues fixed in v2.8.0):
 
 - **Binary:** [v2.6.0 release assets](https://github.com/prest/prest/releases/tag/v2.6.0)
 - **Docker:** `prest/prest:v2.6.0`
@@ -144,7 +155,7 @@ JWT behavior depends on which build you run:
 | Build | Missing JWT key when `jwt.default = true` |
 |-------|-------------------------------------------|
 | **v2.0.0+** (current) | JWT middleware **auto-disabled** with error log ([#974](https://github.com/prest/prest/pull/974)) |
-| **prest `main`** (unreleased) | With `auth.enabled = true`, prestd **refuses to start** when `jwt.key` is empty or too short ([details](../releases/main-since-v2.7.0.md)). The `jwt.default` case is unchanged |
+| **v2.8.0+** | With `auth.enabled = true`, prestd **refuses to start** when `jwt.key` is empty or too short ([details](../api-reference/auth.md#auth-refuses-to-start-without-a-usable-key-v280)). The `jwt.default` case is unchanged |
 | **v2.0.0-rc6 tag** (historical) | Server **refuses to start** ([#960](https://github.com/prest/prest/pull/960)) |
 
 In **v2+**, `jwt.default` defaults to **`false`** — set `jwt.default = true` explicitly to enable JWT enforcement.
@@ -228,6 +239,6 @@ docker run -d -p 3000:3000 \
 
 For local development without JWT, add `-e PREST_DEBUG=true`.
 
-In **v2+**, the server starts even without `PREST_JWT_KEY`, but JWT will be auto-disabled — check logs. With `auth.enabled = true`, prest `main` (unreleased) refuses to start without a long enough `jwt.key` ([details](../releases/main-since-v2.7.0.md)).
+In **v2+**, the server starts even without `PREST_JWT_KEY`, but JWT will be auto-disabled — check logs. With `auth.enabled = true`, v2.8.0+ refuses to start without a long enough `jwt.key` ([details](../api-reference/auth.md#auth-refuses-to-start-without-a-usable-key-v280)).
 
 See [Deploying with Docker](../deployment/deploying-with-docker.md).

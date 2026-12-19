@@ -117,7 +117,7 @@ PostgreSQL is native today — see [Databases](README.md).
 | Thin SEO clones | Original matrix + limitations per engine |
 | Untagged `main` features as a stable release | Label **Requires prest `main` (unreleased)** + PR; pin installs to the latest tag |
 
-**Main vs tagged:** Document unreleased `main` work only with an explicit main-only hint. Install and upgrade steps claim tagged releases only (latest stable: **v2.6.0** as of 18 Nov 2026; v2.7.0 is tagged 9 Dec 2026 but its images and binaries are not published, so pins stay on v2.6.0). MySQL 8.0.19+ is a native dialect from v2.5.0; MySQL MCP is v2.5.1+, not v2.5.0. MariaDB, SQLite, and SQL Server stay roadmap.
+**Main vs tagged:** Document unreleased `main` work only with an explicit main-only hint. Install and upgrade steps claim tagged releases only (latest stable: **v2.6.0** as of 18 Nov 2026; v2.8.0 is tagged 18 Dec 2026 but its images and binaries are not published, so Docker and binary pins stay on v2.6.0; v2.7.0 never got images or binaries). MySQL 8.0.19+ is a native dialect from v2.5.0; MySQL MCP is v2.5.1+, not v2.5.0. MariaDB, SQLite, and SQL Server stay roadmap.
 
 
 ## Frontmatter descriptions

@@ -28,7 +28,7 @@ _**prestd**_ implements HTTP verbs that map to SQL data operations on the connec
 | `/databases`                        | List served databases (registry aliases, or `pg.database` + `pg.allowed_databases`) |
 | `/schemas`                          | List all schemas                                          |
 | `/tables`                           | List all tables                                           |
-| `/show/{DATABASE}/{SCHEMA}/{TABLE}` | Lists table structure - all fields contained in the table |
+| `/show/{DATABASE}/{SCHEMA}/{TABLE}` | Lists table structure: the table's fields, or only those you may read with `[access] restrict = true` (v2.8.0) |
 | `/{DATABASE}/{SCHEMA}`              | Lists table tables - find by schema                       |
 | `/{DATABASE}/{SCHEMA}/{TABLE}`      | List all rows, find by database, schema and table         |
 | `/{DATABASE}/{SCHEMA}/{VIEW}`       | List all rows, find by database, schema and view          |

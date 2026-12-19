@@ -47,7 +47,7 @@ When `jwt.default = true` and debug mode is off, you should configure one of the
 
 **In v2+ ([#974](https://github.com/prest/prest/pull/974)):** if `jwt.default = true` but no verification material is configured, the JWT middleware is **auto-disabled** with an error log — the server continues to start.
 
-**`auth.enabled = true` without a usable `jwt.key` (prest `main`, unreleased):** prestd refuses to start. From v2.4.2 through v2.7.0 it logged an error, switched auth off, and served every data route without authentication (GHSA-6rr5-r952-c2c2). See [HMAC key requirements](#hmac-key-requirements-v242) and [Changes since v2.7.0](../releases/main-since-v2.7.0.md).
+**`auth.enabled = true` without a usable `jwt.key` (v2.8.0):** prestd refuses to start. From v2.4.2 through v2.7.0 it logged an error, switched auth off, and served every data route without authentication (GHSA-6rr5-r952-c2c2). See [HMAC key requirements](#hmac-key-requirements-v242) and the [v2.8.0 release notes](../releases/v2.8.0.md).
 
 > **v2.0.0-rc6 tagged binary:** the rc6 release **refuses to start** in the same situations. See [v2.0.0-rc6](../releases/v2.0.0-rc6.md#jwt-fail-closed-startup-960).
 
@@ -77,13 +77,9 @@ level=ERROR msg="auth disabled: jwt.key is empty"
 
 A configured `jwt.jwks` or `jwt.wellknownurl` is unaffected for `jwt.default` — verification continues against the JWKS even when an undersized HMAC key is discarded.
 
-#### Auth refuses to start without a usable key (prest `main`, unreleased)
+#### Auth refuses to start without a usable key (v2.8.0)
 
-{% hint style="warning" %}
-**Requires prest `main` (unreleased)** — GHSA-6rr5-r952-c2c2. See [Changes since v2.7.0](../releases/main-since-v2.7.0.md).
-{% endhint %}
-
-On `main`, prestd no longer starts with auth on and no usable `jwt.key`. Debug mode does not bypass the check, and `jwt.jwks` or `jwt.wellknownurl` does not replace `jwt.key` for `[auth]`, because `/auth` signs and verifies tokens with it.
+From [v2.8.0](../releases/v2.8.0.md), prestd no longer starts with auth on and no usable `jwt.key` (GHSA-6rr5-r952-c2c2). Debug mode does not bypass the check, and `jwt.jwks` or `jwt.wellknownurl` does not replace `jwt.key` for `[auth]`, because `/auth` signs and verifies tokens with it.
 
 | Configuration | Startup error |
 |---------------|---------------|
@@ -170,18 +166,14 @@ whitelist = ["^/auth$", "^/_health$", "^/_ready$"]
 - The list can also be set with `PREST_JWT_WHITELIST`, using the space-separated form shown in [Whitelist](#whitelist).
 - This is a configuration choice. It does not change pREST's defaults or behaviour, and it is not tied to a release.
 
-### JWT identity in the ACLs (prest `main`, unreleased)
+### JWT identity in the ACLs (v2.8.0)
 
-{% hint style="warning" %}
-**Requires prest `main` (unreleased)** — GHSA-wh3g-mwxc-6g7j. See [Changes since v2.7.0](../releases/main-since-v2.7.0.md).
-{% endhint %}
-
-With `jwt.default = true`, the middleware now passes the verified user on to the rest of the stack:
+From [v2.8.0](../releases/v2.8.0.md), with `jwt.default = true`, the middleware passes the verified user on to the rest of the stack (GHSA-wh3g-mwxc-6g7j):
 
 - Names in [`[[access.users]]`](../get-started/permissions.md#user-level-permissions) and [`[[queries.users]]`](custom-queries.md#database-backed-storage-v220) match the token's `UserInfo.username`, or its `sub` claim when `username` is empty.
 - A numeric `sub` keeps its literal text. Any other non-string `sub` makes the token refused.
 - `sub` is unique only per issuer, so trust a single issuer.
-- The per-user [response cache](../get-started/cache.md#cache-auth-and-acl-order-prest-main-unreleased) key sees the user name.
+- The per-user [response cache](../get-started/cache.md#cache-auth-and-acl-order-v280) key sees the user name.
 
 Before, per-user rules never applied to a caller authenticated by the default JWT middleware, and the cache key saw an empty name.
 
@@ -245,7 +237,7 @@ created user "alice" (id 1)
 ## Related
 
 - [Configuring pREST — JWT](../get-started/configuring-prest.md#jwt)
-- [Changes since v2.7.0 (unreleased)](../releases/main-since-v2.7.0.md)
+- [v2.8.0 release notes](../releases/v2.8.0.md)
 - [v2.4.2 release notes](../releases/v2.4.2.md)
 - [v2.5.2 release notes](../releases/v2.5.2.md)
 - [MCP over HTTP](../get-started/mcp-over-http.md)

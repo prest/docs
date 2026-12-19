@@ -64,7 +64,7 @@ From v2.5.0 every `PREST_PG_<KEY>` connection variable can also be set as `PREST
 | `PREST_CACHE_SUFIXFILE`              | .cache.prestd.db | suffix of the name of the file that is created                                                                                           |
 | `PREST_JWT_DEFAULT`                  | `false`          | v2+: enable default JWT middleware on all routes (except whitelist)                                                                        |
 | `PREST_STUDIO_ENABLED`               | `true`           | v2.2.0+: serve embedded pREST Studio at `/_studio/` (set `false` to disable; returns 404)                                                  |
-| `PREST_JWT_KEY`                      |                  | HMAC secret. v2.4.2+ requires ≥32 bytes for HS256, ≥48 for HS384, ≥64 for HS512. With `auth.enabled = true`, prest `main` (unreleased) refuses to start without a valid key |
+| `PREST_JWT_KEY`                      |                  | HMAC secret. v2.4.2+ requires ≥32 bytes for HS256, ≥48 for HS384, ≥64 for HS512. With `auth.enabled = true`, v2.8.0+ refuses to start without a valid key |
 | `PREST_JWT_ALGO`                     | HS256            | v2.4.2+: the only signature algorithm accepted for verification (case-sensitive). Ignored before v2.4.2                                    |
 | `PREST_JWT_WELLKNOWNURL`             |                  | URL of .wellknown config of IDP used to fetch the JWKS used to verify token signature. Ignored if PREST_JWT_JWKS is set                  | 
 | `PREST_JWT_JWKS`                     |                  | JWKS used to verify token signature. If set, PREST_JWT_WELLKNOWNURL is ignored                                                           | 
@@ -259,7 +259,7 @@ key = "a-secret-of-at-least-32-bytes!!!"
 **HMAC key length (v2.4.2+):** `jwt.key` must meet the RFC 7518 minimum for its algorithm — **32 bytes** for `HS256` (the default), **48** for `HS384`, **64** for `HS512` ([#1017](https://github.com/prest/prest/pull/1017)). What happens to a missing or shorter key depends on the version:
 
 - **v2.4.2 to v2.7.0:** the key is **discarded at startup**; pREST keeps serving with `/auth` unregistered and the auth middleware passing requests through unauthenticated.
-- **prest `main` (unreleased):** with `auth.enabled = true`, prestd **refuses to start** on an empty or too-short `jwt.key`, so auth is never switched off silently. Debug mode does not bypass the check, and `jwt.jwks` or `jwt.wellknownurl` does not replace `jwt.key` for `[auth]`, because `/auth` signs and verifies with it. The errors are `auth.enabled is true but jwt.key is empty (required to verify HS256 tokens)` and `jwt.key is shorter than the minimum required for the configured HMAC algorithm (algo HS256: got 6 bytes, want 32)` (GHSA-6rr5-r952-c2c2).
+- **From v2.8.0:** with `auth.enabled = true`, prestd **refuses to start** on an empty or too-short `jwt.key`, so auth is never switched off silently. Debug mode does not bypass the check, and `jwt.jwks` or `jwt.wellknownurl` does not replace `jwt.key` for `[auth]`, because `/auth` signs and verifies with it. The errors are `auth.enabled is true but jwt.key is empty (required to verify HS256 tokens)` and `jwt.key is shorter than the minimum required for the configured HMAC algorithm (algo HS256: got 6 bytes, want 32)` (GHSA-6rr5-r952-c2c2).
 - **`jwt.default = true` with `auth.enabled = false`:** unchanged. A too-short key is discarded and, without `jwks` or `wellknownurl`, the default JWT middleware is disabled with an error log.
 
 Full detail and the log lines to grep for: [Auth — HMAC key requirements](../api-reference/auth.md#hmac-key-requirements-v242).
@@ -379,7 +379,7 @@ tables = true
 
 Environment overrides: `PREST_EXPOSE_ENABLED`, `PREST_EXPOSE_DATABASES`, `PREST_EXPOSE_SCHEMAS`, `PREST_EXPOSE_TABLES`.
 
-**prest `main` (unreleased):** with `tables = false`, `GET /{database}/{schema}` and `GET /show/{database}/{schema}/{table}` answer **401** `unauthorized listing`, like `/tables`.
+**From v2.8.0,** with `tables = false`, `GET /{database}/{schema}` and `GET /show/{database}/{schema}/{table}` answer **401** `unauthorized listing`, like `/tables`.
 
 **On MCP (v2.4.1+):** a denied listing removes the matching `prest.list_*` tool from discovery and makes `tools/call` return `400` with `unauthorized listing` (REST returns `401` for the same message). If **any** listing is denied, the per-table `prest.select.{database}.{schema}.{table}` tools are withheld too — their names and descriptions disclose table and column names. `prest.describe_table` and `prest.select_table` remain available, subject to [permissions](permissions.md). See [MCP over HTTP — Safety and limits](mcp-over-http.md#safety-and-limits).
 
@@ -513,7 +513,7 @@ Only the credential headers listed above are left out of `request.headers`. Stri
 
 Row level security never applies to superusers or `BYPASSRLS` roles, and applies to a table's owner only with `FORCE ROW LEVEL SECURITY`. Connect pREST as a role that is none of these.
 
-In v2.7.0 the [response cache](cache.md) keys responses by URL and user only, so leave it off for endpoints whose result depends on other claims or on headers. On prest `main` (unreleased) this is handled for you: with `pg.request_settings` on, the cache key also includes a SHA-256 digest of the settings SQL sees (method, path, non-credential headers and verified JWT claims, minus the request ID header), so a row level security filtered response is never served to another tenant. The key is unchanged while the setting is off.
+In v2.7.0 the [response cache](cache.md) keys responses by URL and user only, so leave it off for endpoints whose result depends on other claims or on headers. From v2.8.0 this is handled for you: with `pg.request_settings` on, the cache key also includes a SHA-256 digest of the settings SQL sees (method, path, non-credential headers and verified JWT claims, minus the request ID header), so a row level security filtered response is never served to another tenant. The key is unchanged while the setting is off.
 {% endhint %}
 
 Each statement costs a `BEGIN`, a `set_config` and a `COMMIT` more, and is prepared in its transaction instead of being reused from the `pg.cache` statement cache. That is why the key is opt-in.
@@ -579,15 +579,15 @@ Since **v2.0.0** ([#974](https://github.com/prest/prest/pull/974)), pREST does n
 | Invalid database registry entry | Entry skipped with warning |
 | Unreachable registry entry (v2.5.2) | Served lazily; answers `503` `database unavailable` until it connects |
 | `pg.single` / `PREST_PG_SINGLE` set (v2.5.2) | Ignored with a warning — see [Multi-database](multi-database.md#migrating-from-pgsingle) |
-| Unsafe JWT/auth config | JWT or auth auto-disabled with error log. Exception: with `auth.enabled = true`, prest `main` (unreleased) refuses to start instead — see [JWT](#jwt) |
-| HMAC `jwt.key` below the RFC 7518 minimum (v2.4.2+) | Key discarded, then auth/JWT auto-disabled with error log. With `auth.enabled = true`, prest `main` (unreleased) refuses to start instead — see [Auth](../api-reference/auth.md#hmac-key-requirements-v242) |
+| Unsafe JWT/auth config | JWT or auth auto-disabled with error log. Exception: with `auth.enabled = true`, v2.8.0+ refuses to start on an unusable `jwt.key` — see [JWT](#jwt) |
+| HMAC `jwt.key` below the RFC 7518 minimum (v2.4.2+) | Key discarded, then auth/JWT auto-disabled with error log. With `auth.enabled = true`, v2.8.0+ refuses to start instead — see [Auth](../api-reference/auth.md#hmac-key-requirements-v242) |
 | Invalid `pg.timezone` or `?timezone=` (v2.6.0+) | Ignored with a warning; the server default zone is used — see [Session time zone](#session-time-zone) |
 | `http.allowed_hosts` with entries but no host name in them (v2.6.0+) | Error log; every request gets 400 instead of the check being turned off — see [Allowed hosts](#allowed-hosts) |
 | Invalid `http.request_id_header` (v2.6.0+) | Ignored with a warning; request IDs stay off — see [Request IDs](#request-ids) |
 | Invalid `pg.request_settings` (v2.7.0+) | Ignored with a warning; request settings stay off — see [Request settings in SQL](#request-settings-in-sql) |
 | Invalid `[guard]` value (v2.7.0+), including an integer that does not fit an `int`; for a boolean or number, even with the guard off | Error log; every request gets 500 instead of the guard being turned off — see [Request security](request-security.md#invalid-configuration) |
 
-Startup still fails on a few errors that cannot fall back safely: an unknown `engine` value, a MySQL connection without a user or database (v2.5.0), a registry where **every** entry is unreachable (v2.5.2), from v2.6.0, a `PREST_CONFIG_JSON` document that cannot be applied (see [Configuration as JSON](#configuration-as-json)), and, on prest `main` (unreleased), `auth.enabled = true` with an empty or too-short `jwt.key` (see [JWT](#jwt)).
+Startup still fails on a few errors that cannot fall back safely: an unknown `engine` value, a MySQL connection without a user or database (v2.5.0), a registry where **every** entry is unreachable (v2.5.2), from v2.6.0, a `PREST_CONFIG_JSON` document that cannot be applied (see [Configuration as JSON](#configuration-as-json)), and, from v2.8.0, `auth.enabled = true` with an empty or too-short `jwt.key` (see [JWT](#jwt)).
 
 ### Multi-database
 
@@ -718,7 +718,7 @@ For multi-database deployments, prefer `/_ready` over `/_health` as the readines
 - [Custom Queries](../api-reference/custom-queries.md)
 - [Auth](../api-reference/auth.md)
 - [Request security](request-security.md)
-- [Changes since v2.7.0 (unreleased)](../releases/main-since-v2.7.0.md)
+- [v2.8.0 release notes](../releases/v2.8.0.md)
 - [v2.7.0 release notes](../releases/v2.7.0.md)
 - [v2.6.0 release notes](../releases/v2.6.0.md)
 - [v2.4.2 release notes](../releases/v2.4.2.md)

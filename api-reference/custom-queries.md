@@ -306,9 +306,9 @@ permissions = ["read"]
 | `import_policy` | `skip`, `update`, or `error` when a script already exists |
 | `restrict` | Require auth + script ACL for `/_QUERIES` execution |
 | `register_enabled` | Enable admin CRUD on `/_QUERIES/registry` |
-| `register_admins` | Usernames allowed to use the registry API. A blank entry is ignored (prest `main`, unreleased) |
+| `register_admins` | Usernames allowed to use the registry API. A blank entry is ignored (v2.8.0) |
 
-**prest `main` (unreleased):** with `jwt.default = true`, names in `[[queries.users]]` match the token's `UserInfo.username`, or its `sub` claim when that is empty, so per-user script rules apply to default-JWT callers. See [Auth — JWT identity in the ACLs](auth.md#jwt-identity-in-the-acls-prest-main-unreleased) and [Changes since v2.7.0](../releases/main-since-v2.7.0.md).
+**From v2.8.0,** with `jwt.default = true`, names in `[[queries.users]]` match the token's `UserInfo.username`, or its `sub` claim when that is empty, so per-user script rules apply to default-JWT callers. See [Auth — JWT identity in the ACLs](auth.md#jwt-identity-in-the-acls-v280).
 
 **Fail-closed:** `register_enabled` is auto-disabled without `auth.enabled`, `jwt.key`, and a non-empty `register_admins`. `restrict` is auto-disabled without `auth.enabled`.
 
@@ -351,6 +351,7 @@ _consultations ready to use prest_
 | `400` — `database not registered: <name>` | No registry, and `<name>` is neither `pg.database` nor in `pg.allowed_databases` (v2.5.2). |
 | `400` — `invalid identifier in path` | The database, folder, or script name contains characters outside the allow-list, including `.` — so `get_all.read` cannot be requested directly. |
 | `400` — `invalid script path: <folder>/<script>` | The resolved `.sql` file lies outside the queries directory. Since **v2.4.2** ([#1023](https://github.com/prest/prest/pull/1023)), `..` segments and symlinks escaping the tree are rejected both lexically and after symlink resolution. |
+| `400` — `could not load script <folder>/<script>, check your prest logs` | The script does not exist or cannot be read, or the registry query failed. From **v2.8.0** the cause is logged rather than returned; before, the response showed the server's absolute queries path (GHSA-xj6f-2f2c-c73g). |
 | `400` — `could not parse script <folder>/<script>, check your prest logs` | A template parse or render error. Since **v2.4.2** the detail is logged rather than returned, so read the `prestd` logs. |
 | Empty value where a header was expected | The header is a [credential header](#credential-headers-v242) and is withheld from templates. |
 

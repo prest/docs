@@ -51,8 +51,8 @@ Full matrix and labels: [Databases](databases/README.md). Phases: [Database road
 - Go: `go install github.com/prest/prest/v2/cmd/prestd@v2.6.0`
 - Studio: [pREST Studio](get-started/prest-studio.md)
 
-{% hint style="info" %}
-**[v2.7.0](releases/v2.7.0.md) is tagged** (9 Dec 2026) with the opt-in `[guard]` request security middleware, a `csv` renderer, `pg.request_settings` and MCP `ping`. Its images and binaries are not published yet; `go install github.com/prest/prest/v2/cmd/prestd@v2.7.0` works. Work merged after it, mostly security fixes, is in [Changes since v2.7.0 (unreleased)](releases/main-since-v2.7.0.md).
+{% hint style="danger" %}
+**[v2.8.0](releases/v2.8.0.md) is tagged** (18 Dec 2026) and is a security release: it fixes an SQL injection in `:tsquery` filters, auth that switched itself off on a bad `jwt.key`, and several ways around the table and field ACLs. v2.6.0 does not have these fixes. Its images and binaries are not published yet; `go install github.com/prest/prest/v2/cmd/prestd@v2.8.0` works. It includes [v2.7.0](releases/v2.7.0.md): the opt-in `[guard]` request security middleware, a `csv` renderer, `pg.request_settings` and MCP `ping`.
 {% endhint %}
 
 {% hint style="danger" %}
@@ -64,7 +64,7 @@ Full matrix and labels: [Databases](databases/README.md). Phases: [Database road
 {% endhint %}
 
 {% hint style="warning" %}
-Skipping v2.4.2 on the way to v2.6.0? Check that `jwt.key` is at least 32 bytes (HS256) first — a shorter key is discarded at startup and auth disables itself. From the next release (prest `main`, unreleased), `prestd` refuses to start instead when `auth.enabled = true`. See [v2.4.2 — Upgrading](releases/v2.4.2.md#upgrading-from-v241).
+Skipping v2.4.2 on the way to v2.6.0? Check that `jwt.key` is at least 32 bytes (HS256) first — a shorter key is discarded at startup and auth disables itself. From v2.8.0, `prestd` refuses to start instead when `auth.enabled = true`. See [v2.4.2 — Upgrading](releases/v2.4.2.md#upgrading-from-v241).
 {% endhint %}
 
 See [Releases](releases/README.md) and [Upgrading to v2](get-started/upgrading-to-v2.md).
