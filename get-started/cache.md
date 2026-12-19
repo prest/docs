@@ -23,7 +23,7 @@ We didn't want to depend on an external database (and we can't create tables in 
 
 ### Cache, auth, and ACL order (v2.8.0)
 
-From [v2.8.0](../releases/v2.8.0.md), the response cache runs after authentication and the table ACL on each route, so a cached response is only served to a caller who passes both (GHSA-wh3g-mwxc-6g7j). Before, the cache ran first and could serve cached rows to requests that carried no token. The per-user cache key also now sees the verified user name; before it saw an empty one for `jwt.default` callers.
+From [v2.8.0](../releases/v2.8.0.md), the response cache runs after authentication and the table ACL on each route, so a cached response is only served to a caller who passes both ([GHSA-wh3g-mwxc-6g7j](https://github.com/prest/prest/security/advisories/GHSA-wh3g-mwxc-6g7j)). Before, the cache ran first and could serve cached rows to requests that carried no token. The per-user cache key also now sees the verified user name; before it saw an empty one for `jwt.default` callers.
 
 ### Request settings and long file names (v2.8.0)
 

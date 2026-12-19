@@ -197,7 +197,7 @@ GET /db/public/accounts?salary=$gt.1000
 
 ### Writes and joins get the same read check (v2.8.0)
 
-From [v2.8.0](../releases/v2.8.0.md), the read check above also covers the places it used to miss (GHSA-85q4-xhmq-ghr6, GHSA-4w7f-9j4w-86gp, GHSA-r67c-j9x6-j893, GHSA-vcmj-hc24-8wfw, GHSA-p3g9-5vc2-f2f9, GHSA-qf67-3jm6-mqvv):
+From [v2.8.0](../releases/v2.8.0.md), the read check above also covers the places it used to miss ([GHSA-85q4-xhmq-ghr6](https://github.com/prest/prest/security/advisories/GHSA-85q4-xhmq-ghr6), [GHSA-4w7f-9j4w-86gp](https://github.com/prest/prest/security/advisories/GHSA-4w7f-9j4w-86gp), [GHSA-r67c-j9x6-j893](https://github.com/prest/prest/security/advisories/GHSA-r67c-j9x6-j893), [GHSA-vcmj-hc24-8wfw](https://github.com/prest/prest/security/advisories/GHSA-vcmj-hc24-8wfw), [GHSA-p3g9-5vc2-f2f9](https://github.com/prest/prest/security/advisories/GHSA-p3g9-5vc2-f2f9), [GHSA-qf67-3jm6-mqvv](https://github.com/prest/prest/security/advisories/GHSA-qf67-3jm6-mqvv)):
 
 - **Writes.** `PUT`, `PATCH`, and `DELETE` run the same check as `GET` on every filter and `_or` column. A column the caller cannot read is **403** `column "x" is not readable on this table`, so the number of affected rows cannot be used to probe a hidden column. A `write` or `delete` rule does not allow a filter, even on a column in its `fields`. See [Write-only and delete-only callers](#write-only-and-delete-only-callers-v280).
 - **References pREST cannot parse.** A filter key or function argument that the check cannot read as a column name, such as a JSONB key with an extra suffix, the `col$config:tsquery` form, a leading `OR ` inside `_or`, an unbalanced quote in a `_groupby` function, or an aggregate in `_select`, is refused with **403** instead of skipped.
@@ -275,7 +275,7 @@ Returns `friends.id`, `friends.userid`, `users.id`, and `users.name` — only fo
 
 ### A bare `_join` table belongs to the requested schema (v2.8.0)
 
-From v2.8.0, `_join=inner:users:...` on `/{database}/{schema}/{table}` reads `{schema}.users`, the table the ACL checks. Before, the SQL left the name unqualified, so PostgreSQL could resolve it through `search_path` to a table of the same name in another schema (GHSA-69h6-wm35-gwfh). To join a table of another schema, write `other_schema.users`; with `restrict = true` it needs its own `read` rule. This applies with `restrict = false` too.
+From v2.8.0, `_join=inner:users:...` on `/{database}/{schema}/{table}` reads `{schema}.users`, the table the ACL checks. Before, the SQL left the name unqualified, so PostgreSQL could resolve it through `search_path` to a table of the same name in another schema ([GHSA-69h6-wm35-gwfh](https://github.com/prest/prest/security/advisories/GHSA-69h6-wm35-gwfh)). To join a table of another schema, write `other_schema.users`; with `restrict = true` it needs its own `read` rule. This applies with `restrict = false` too.
 
 ### MySQL `_join` across databases (v2.8.0)
 
@@ -285,7 +285,7 @@ In MySQL a schema is a database. A `_join` target qualified with another databas
 
 v2 supports per-user table permissions via `[[access.users]]`. The authenticated user's identity (from the JWT `sub` claim or username) is matched against `access.users.name`.
 
-**From v2.8.0,** with `jwt.default = true`, the verified token reaches the ACLs. `access.users.name` matches the token's `UserInfo.username`, or its `sub` claim when `username` is empty. A numeric `sub` keeps its literal text, and any other non-string `sub` makes the token refused. `sub` is unique only per issuer, so trust a single issuer. Before, per-user rules never applied to a caller authenticated by the default JWT middleware (GHSA-wh3g-mwxc-6g7j). See [Auth](../api-reference/auth.md#jwt-identity-in-the-acls-v280).
+**From v2.8.0,** with `jwt.default = true`, the verified token reaches the ACLs. `access.users.name` matches the token's `UserInfo.username`, or its `sub` claim when `username` is empty. A numeric `sub` keeps its literal text, and any other non-string `sub` makes the token refused. `sub` is unique only per issuer, so trust a single issuer. Before, per-user rules never applied to a caller authenticated by the default JWT middleware ([GHSA-wh3g-mwxc-6g7j](https://github.com/prest/prest/security/advisories/GHSA-wh3g-mwxc-6g7j)). See [Auth](../api-reference/auth.md#jwt-identity-in-the-acls-v280).
 
 User-level table permissions restrict or extend the global `access.tables` rules for that specific user.
 

@@ -298,14 +298,14 @@ Content-Type: application/json
   "id": 1,
   "result": {
     "protocolVersion": "2025-06-18",
-    "serverInfo": { "name": "prest", "version": "2.6.0" },
+    "serverInfo": { "name": "prest", "version": "2.8.1" },
     "capabilities": { "tools": { "listChanged": false } },
     "instructions": "Read-only tools are exposed through pREST auth and ACL."
   }
 }
 ```
 
-From v2.6.0, `serverInfo.version` is the build's version string, not `"0.1"`. Release images and archives report the version that goreleaser injects at build time, shown in the example as `2.6.0`. A binary built with no version injected and no module version reports `devel`. Before v2.6.0 the result had no `protocolVersion`. See [Protocol version](#protocol-version).
+From v2.6.0, `serverInfo.version` is the build's version string, not `"0.1"`. Release images and archives report the version that goreleaser injects at build time, shown in the example as `2.8.1`. A binary built with no version injected and no module version reports `devel`. Before v2.6.0 the result had no `protocolVersion`. See [Protocol version](#protocol-version).
 
 ### List tools
 
@@ -473,7 +473,7 @@ The REST routes return **401** for the same message — same rule, different sur
 | Permission error on select | Caller lacks read access to the table or specific columns — see [Permissions](permissions.md) |
 | `invalid identifier in path` | Schema or table name failed identifier validation |
 
-For integration test examples, see [`integration/controllers/mcp_test.go`](https://github.com/prest/prest/blob/v2.1.0/integration/controllers/mcp_test.go) in the prest repository.
+For integration test examples, see [`integration/suites/controllers/mcp_test.go`](https://github.com/prest/prest/blob/v2.8.1/integration/suites/controllers/mcp_test.go) in the prest repository.
 
 ---
 

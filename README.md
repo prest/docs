@@ -45,18 +45,19 @@ Full matrix and labels: [Databases](databases/README.md). Phases: [Database road
 
 ## Latest release
 
-**[v2.6.0](releases/v2.6.0.md)** is a feature release: request IDs (`http.request_id_header`), `pg.application_name`, MCP `protocolVersion` negotiation, `PREST_CONFIG_JSON`, `http.allowed_hosts`, `pg.timezone`, a configurable `/auth` token lifetime (`auth.token_ttl`), `prestd auth create-user`, `$contains` on array columns, and `rows`/`columns`/msgpack renderers. It fixes no security advisory and includes every v2.5.3 fix.
+**[v2.8.1](releases/v2.8.1.md)** (19 Dec 2026) is a security release. It publishes the binaries and Docker images for the [v2.8.0](releases/v2.8.0.md) fixes, which close 15 advisories, one of them critical: an SQL injection in `:tsquery` filters, auth that switched itself off on a bad `jwt.key`, several ways around the table and field ACLs, and more. It also includes [v2.7.0](releases/v2.7.0.md): the opt-in `[guard]` request security middleware, a `csv` renderer, `pg.request_settings` and MCP `ping`.
 
-- Docker: `prest/prest:v2.6.0`
-- Go: `go install github.com/prest/prest/v2/cmd/prestd@v2.6.0`
+- Docker: `prest/prest:v2.8.1`
+- Go: `go install github.com/prest/prest/v2/cmd/prestd@v2.8.1`
+- Binaries: [v2.8.1 assets](https://github.com/prest/prest/releases/tag/v2.8.1)
 - Studio: [pREST Studio](get-started/prest-studio.md)
 
 {% hint style="danger" %}
-**[v2.8.0](releases/v2.8.0.md) is tagged** (18 Dec 2026) and is a security release: it fixes an SQL injection in `:tsquery` filters, auth that switched itself off on a bad `jwt.key`, and several ways around the table and field ACLs. v2.6.0 does not have these fixes. Its images and binaries are not published yet; `go install github.com/prest/prest/v2/cmd/prestd@v2.8.0` works. It includes [v2.7.0](releases/v2.7.0.md): the opt-in `[guard]` request security middleware, a `csv` renderer, `pg.request_settings` and MCP `ping`.
+**Upgrade from v2.7.0 or earlier now.** Some requests and configurations that used to pass are refused: with `auth.enabled = true`, `prestd` does not start without a long enough `jwt.key`, and with `restrict = true`, write filters and joins need read access to every column they use. See [v2.8.0 — Upgrading](releases/v2.8.0.md#upgrading-from-v270).
 {% endhint %}
 
 {% hint style="danger" %}
-**Upgrade from v2.5.2 or earlier now.** v2.6.0 includes the v2.5.3 fixes: from v2.5.3, `DELETE`, `PUT`, and `PATCH` with no filter return 400, and with `restrict = true` a write or filter on a column outside `fields` is refused. See [v2.5.3 — Upgrading](releases/v2.5.3.md#upgrading-from-v252).
+**Upgrade from v2.5.2 or earlier now.** v2.8.1 includes the v2.5.3 fixes too: from v2.5.3, `DELETE`, `PUT`, and `PATCH` with no filter return 400, and with `restrict = true` a write or filter on a column outside `fields` is refused. See [v2.5.3 — Upgrading](releases/v2.5.3.md#upgrading-from-v252).
 {% endhint %}
 
 {% hint style="danger" %}
@@ -64,7 +65,7 @@ Full matrix and labels: [Databases](databases/README.md). Phases: [Database road
 {% endhint %}
 
 {% hint style="warning" %}
-Skipping v2.4.2 on the way to v2.6.0? Check that `jwt.key` is at least 32 bytes (HS256) first — a shorter key is discarded at startup and auth disables itself. From v2.8.0, `prestd` refuses to start instead when `auth.enabled = true`. See [v2.4.2 — Upgrading](releases/v2.4.2.md#upgrading-from-v241).
+**Check your `jwt.key` length before you upgrade.** It must be at least 32 bytes for HS256. With `auth.enabled = true`, `prestd` refuses to start on a shorter key. With only `jwt.default = true`, the key is discarded and, without a JWKS, JWT checks switch off. See [Auth — HMAC key requirements](api-reference/auth.md#hmac-key-requirements-v242).
 {% endhint %}
 
 See [Releases](releases/README.md) and [Upgrading to v2](get-started/upgrading-to-v2.md).

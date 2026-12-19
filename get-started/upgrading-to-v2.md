@@ -2,18 +2,17 @@
 
 This guide covers migrating from pREST v1 to v2.
 
-- **Latest published v2:** [v2.6.0](https://github.com/prest/prest/releases/tag/v2.6.0)
-- **Docker:** `prest/prest:v2.6.0`
-- **Latest tag:** [v2.8.0](../releases/v2.8.0.md), a security release — Go install only until its images and binaries are published
+- **Latest v2:** [v2.8.1](https://github.com/prest/prest/releases/tag/v2.8.1), a security release
+- **Docker:** `prest/prest:v2.8.1`
 
-See [Releases](../releases/README.md) for the full changelog and [v2.6.0 release notes](../releases/v2.6.0.md). If you are still on v2.2.0 or earlier, note that [v2.3.0](../releases/v2.3.0.md) included a critical `_select` SQL-injection fix — upgrade promptly.
+See [Releases](../releases/README.md) for the full changelog and [v2.8.1 release notes](../releases/v2.8.1.md). If you are still on v2.2.0 or earlier, note that [v2.3.0](../releases/v2.3.0.md) included a critical `_select` SQL-injection fix — upgrade promptly.
 
 {% hint style="danger" %}
 **v2.7.0 and earlier are affected by the issues fixed in v2.8.0**, among them an SQL injection in `:tsquery` filters and auth that switched itself off on a bad `jwt.key`. From v2.8.0, with `restrict = true`, write filters and joins need read access to every column they use. See [v2.8.0 — Upgrading](../releases/v2.8.0.md#upgrading-from-v270).
 {% endhint %}
 
 {% hint style="danger" %}
-**If you skipped v2.4.2, check your `jwt.key` length before deploying v2.6.0.** From v2.4.2 an HMAC key below the RFC 7518 minimum (32 bytes for HS256, 48 for HS384, 64 for HS512) is discarded at startup. pREST does not refuse to start — it unregisters `/auth` and serves requests unauthenticated. See [Auth — HMAC key requirements](../api-reference/auth.md#hmac-key-requirements-v242) and [v2.4.2 — Upgrading](../releases/v2.4.2.md#upgrading-from-v241). v2.8.0 refuses to start in that case when `auth.enabled = true` ([details](../api-reference/auth.md#auth-refuses-to-start-without-a-usable-key-v280)).
+**If you skipped v2.4.2, check your `jwt.key` length before deploying v2.8.1.** An HMAC key must meet the RFC 7518 minimum: 32 bytes for HS256, 48 for HS384, 64 for HS512. With `auth.enabled = true`, `prestd` [refuses to start](../api-reference/auth.md#auth-refuses-to-start-without-a-usable-key-v280) on a shorter key. With only `jwt.default = true`, the key is discarded and, without a JWKS, requests are served without a token check. From v2.4.2 through v2.7.0, auth also switched itself off instead of stopping the start. See [Auth — HMAC key requirements](../api-reference/auth.md#hmac-key-requirements-v242) and [v2.4.2 — Upgrading](../releases/v2.4.2.md#upgrading-from-v241).
 {% endhint %}
 
 {% hint style="danger" %}
@@ -30,13 +29,16 @@ MCP over HTTP requires v2.1.0 or later. Studio requires v2.2.0 or later — [pRE
 
 ## 1. Choose your build
 
-**v2.8.0 (recommended, security release):**
+**v2.8.1 (recommended, security release):**
 
-- **Go install:** `go install github.com/prest/prest/v2/cmd/prestd@v2.8.0`
-- **Docker and binaries:** not published yet
-- **Upgrading from v2.7.0:** [v2.8.0 release notes](../releases/v2.8.0.md#upgrading-from-v270)
+- **Binary:** [v2.8.1 release assets](https://github.com/prest/prest/releases/tag/v2.8.1)
+- **Docker:** `prest/prest:v2.8.1`
+- **Go install:** `go install github.com/prest/prest/v2/cmd/prestd@v2.8.1`
+- **Upgrading from v2.7.0 or earlier:** [v2.8.0 — Upgrading](../releases/v2.8.0.md#upgrading-from-v270)
 
-**v2.6.0** (latest published images and binaries; affected by the issues fixed in v2.8.0):
+v2.8.0 and v2.7.0 have no binaries or images. Use v2.8.1, which includes both.
+
+**v2.6.0** (affected by the advisories fixed in v2.8.0):
 
 - **Binary:** [v2.6.0 release assets](https://github.com/prest/prest/releases/tag/v2.6.0)
 - **Docker:** `prest/prest:v2.6.0`
@@ -109,7 +111,7 @@ MCP over HTTP requires v2.1.0 or later. Studio requires v2.2.0 or later — [pRE
 go install github.com/prest/prest/v2/cmd/prestd@main
 ```
 
-> **Note:** Windows ARM binaries are not published ([#970](https://github.com/prest/prest/pull/970)).
+> **Note:** from v2.8.1 the binaries are 64-bit only, and v2.7.0 and later do not compile for 32-bit platforms. v2.6.0 is the last release with 32-bit archives. See [v2.8.1 — 32-bit platforms](../releases/v2.8.1.md#32-bit-platforms).
 
 ---
 
@@ -234,7 +236,7 @@ docker run -d -p 3000:3000 \
     -e PREST_VERSION=2 \
     -e PREST_PG_URL=postgres://username:password@hostname:port/dbname \
     -e PREST_JWT_KEY=a-secret-key-of-at-least-32-bytes \
-    prest/prest:v2.6.0
+    prest/prest:v2.8.1
 ```
 
 For local development without JWT, add `-e PREST_DEBUG=true`.

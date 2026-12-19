@@ -6,7 +6,7 @@ description: >-
 
 # Changes since v2.6.0 (in v2.7.0)
 
-**Tagged as [v2.7.0](v2.7.0.md).** The commits below were merged after [v2.6.0](v2.6.0.md) and ship in that tag. Its images and binaries were not published; install [v2.8.0](v2.8.0.md), which includes it. Compare: [v2.6.0...v2.7.0](https://github.com/prest/prest/compare/v2.6.0...v2.7.0).
+**Tagged as [v2.7.0](v2.7.0.md).** The commits below were merged after [v2.6.0](v2.6.0.md) and ship in that tag. Its images and binaries were not published; install [v2.8.1](v2.8.1.md), which includes it. Compare: [v2.6.0...v2.7.0](https://github.com/prest/prest/compare/v2.6.0...v2.7.0).
 
 | Commit | PR | Summary |
 |--------|----|---------|

@@ -47,7 +47,7 @@ When `jwt.default = true` and debug mode is off, you should configure one of the
 
 **In v2+ ([#974](https://github.com/prest/prest/pull/974)):** if `jwt.default = true` but no verification material is configured, the JWT middleware is **auto-disabled** with an error log â€” the server continues to start.
 
-**`auth.enabled = true` without a usable `jwt.key` (v2.8.0):** prestd refuses to start. From v2.4.2 through v2.7.0 it logged an error, switched auth off, and served every data route without authentication (GHSA-6rr5-r952-c2c2). See [HMAC key requirements](#hmac-key-requirements-v242) and the [v2.8.0 release notes](../releases/v2.8.0.md).
+**`auth.enabled = true` without a usable `jwt.key` (v2.8.0):** prestd refuses to start. From v2.4.2 through v2.7.0 it logged an error, switched auth off, and served every data route without authentication ([GHSA-6rr5-r952-c2c2](https://github.com/prest/prest/security/advisories/GHSA-6rr5-r952-c2c2)). See [HMAC key requirements](#hmac-key-requirements-v242) and the [v2.8.0 release notes](../releases/v2.8.0.md).
 
 > **v2.0.0-rc6 tagged binary:** the rc6 release **refuses to start** in the same situations. See [v2.0.0-rc6](../releases/v2.0.0-rc6.md#jwt-fail-closed-startup-960).
 
@@ -79,7 +79,7 @@ A configured `jwt.jwks` or `jwt.wellknownurl` is unaffected for `jwt.default` â€
 
 #### Auth refuses to start without a usable key (v2.8.0)
 
-From [v2.8.0](../releases/v2.8.0.md), prestd no longer starts with auth on and no usable `jwt.key` (GHSA-6rr5-r952-c2c2). Debug mode does not bypass the check, and `jwt.jwks` or `jwt.wellknownurl` does not replace `jwt.key` for `[auth]`, because `/auth` signs and verifies tokens with it.
+From [v2.8.0](../releases/v2.8.0.md), prestd no longer starts with auth on and no usable `jwt.key` ([GHSA-6rr5-r952-c2c2](https://github.com/prest/prest/security/advisories/GHSA-6rr5-r952-c2c2)). Debug mode does not bypass the check, and `jwt.jwks` or `jwt.wellknownurl` does not replace `jwt.key` for `[auth]`, because `/auth` signs and verifies tokens with it.
 
 | Configuration | Startup error |
 |---------------|---------------|
@@ -168,7 +168,7 @@ whitelist = ["^/auth$", "^/_health$", "^/_ready$"]
 
 ### JWT identity in the ACLs (v2.8.0)
 
-From [v2.8.0](../releases/v2.8.0.md), with `jwt.default = true`, the middleware passes the verified user on to the rest of the stack (GHSA-wh3g-mwxc-6g7j):
+From [v2.8.0](../releases/v2.8.0.md), with `jwt.default = true`, the middleware passes the verified user on to the rest of the stack ([GHSA-wh3g-mwxc-6g7j](https://github.com/prest/prest/security/advisories/GHSA-wh3g-mwxc-6g7j)):
 
 - Names in [`[[access.users]]`](../get-started/permissions.md#user-level-permissions) and [`[[queries.users]]`](custom-queries.md#database-backed-storage-v220) match the token's `UserInfo.username`, or its `sub` claim when `username` is empty.
 - A numeric `sub` keeps its literal text. Any other non-string `sub` makes the token refused.

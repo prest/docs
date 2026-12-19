@@ -351,7 +351,7 @@ _consultations ready to use prest_
 | `400` — `database not registered: <name>` | No registry, and `<name>` is neither `pg.database` nor in `pg.allowed_databases` (v2.5.2). |
 | `400` — `invalid identifier in path` | The database, folder, or script name contains characters outside the allow-list, including `.` — so `get_all.read` cannot be requested directly. |
 | `400` — `invalid script path: <folder>/<script>` | The resolved `.sql` file lies outside the queries directory. Since **v2.4.2** ([#1023](https://github.com/prest/prest/pull/1023)), `..` segments and symlinks escaping the tree are rejected both lexically and after symlink resolution. |
-| `400` — `could not load script <folder>/<script>, check your prest logs` | The script does not exist or cannot be read, or the registry query failed. From **v2.8.0** the cause is logged rather than returned; before, the response showed the server's absolute queries path (GHSA-xj6f-2f2c-c73g). |
+| `400` — `could not load script <folder>/<script>, check your prest logs` | The script does not exist or cannot be read, or the registry query failed. From **v2.8.0** the cause is logged rather than returned; before, the response showed the server's absolute queries path ([GHSA-xj6f-2f2c-c73g](https://github.com/prest/prest/security/advisories/GHSA-xj6f-2f2c-c73g)). |
 | `400` — `could not parse script <folder>/<script>, check your prest logs` | A template parse or render error. Since **v2.4.2** the detail is logged rather than returned, so read the `prestd` logs. |
 | Empty value where a header was expected | The header is a [credential header](#credential-headers-v242) and is withheld from templates. |
 

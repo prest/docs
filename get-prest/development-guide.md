@@ -155,7 +155,7 @@ Compose starts `postgres`, `postgres-b`, a one-shot `db-init` job (`testdata/db-
 
 Running `go test ./integration/...` outside compose skips network tests when those URLs are unset.
 
-Multi-cluster tests require a second Postgres service (`PREST_PG_HOST_B`) — see [`integration/controllers/multicluster_test.go`](https://github.com/prest/prest/blob/main/integration/controllers/multicluster_test.go).
+Multi-cluster tests require a second Postgres service (`PREST_PG_HOST_B`) — see [`integration/postgres/controllers/multicluster_test.go`](https://github.com/prest/prest/blob/main/integration/postgres/controllers/multicluster_test.go).
 
 ### Execute unit tests locally (integration/e2e)
 
@@ -197,6 +197,6 @@ make deps-upgrade
 
 _**prestd**_ has the `main` branch as a tip branch and has version branches such as `v1.1` and `v2`. `v1.1` is a release branch and we will tag `v1.1.0` for binary download. If `v1.1.0` has bugs, we will accept pull requests on the `v1.1` branch and publish a `v1.1.1` tag, after bringing the bug fix also to the main branch.
 
-v2.6.0 is the latest published v2 release. [v2.8.0](../releases/v2.8.0.md), a security release, is tagged, but its images and binaries are not published yet. RC tags (e.g. `v2.0.0-rc6`) were published during the release candidate phase. See the [Releases](../releases/README.md) page for the changelog.
+[v2.8.1](../releases/v2.8.1.md), a security release, is the latest v2 release. RC tags (e.g. `v2.0.0-rc6`) were published during the release candidate phase. See the [Releases](../releases/README.md) page for the changelog.
 
-Since the `main` branch is a tip version, if you wish to use pREST in production, download the latest stable release tag — [v2.6.0](https://github.com/prest/prest/releases/tag/v2.6.0) for v2 or the latest [v1 release](https://github.com/prest/prest/releases/latest). All the branches will be protected via GitHub, all the PRs to every branch must be reviewed by two maintainers and must pass the automatic tests.
+Since the `main` branch is a tip version, if you wish to use pREST in production, download the latest stable release tag — [v2.8.1](https://github.com/prest/prest/releases/tag/v2.8.1) for v2, or [v1.5.5](https://github.com/prest/prest/releases/tag/v1.5.5) for v1. All the branches will be protected via GitHub, all the PRs to every branch must be reviewed by two maintainers and must pass the automatic tests.

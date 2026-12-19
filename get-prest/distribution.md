@@ -25,10 +25,10 @@ MCP requires **pREST v2.1.0+**. Overview: [AI and MCP](../ai/README.md).
 
 | Channel | How |
 |---------|-----|
-| Docker | `prest/prest:v2.6.0` — [Deploying with Docker](../deployment/deploying-with-docker.md) |
-| Homebrew | `brew install prestd` — [Start with Homebrew](start-with-homebrew.md) |
-| Go | `go install github.com/prest/prest/v2/cmd/prestd@v2.6.0` — [Start with Golang](start-with-golang.md) |
-| Binaries | [GitHub Releases](https://github.com/prest/prest/releases/tag/v2.6.0) |
+| Docker | `prest/prest:v2.8.1` — [Deploying with Docker](../deployment/deploying-with-docker.md) |
+| Homebrew | `brew install prestd` — [Start with Homebrew](start-with-homebrew.md). Check that it installs v2.8.0 or later |
+| Go | `go install github.com/prest/prest/v2/cmd/prestd@v2.8.1` — [Start with Golang](start-with-golang.md) |
+| Binaries | [GitHub Releases](https://github.com/prest/prest/releases/tag/v2.8.1) — 64-bit platforms only; [platform list](../releases/v2.8.1.md#release-files) |
 
 ---
 
@@ -64,4 +64,4 @@ Skills and examples for AI agents — separate from the MCP binary:
 - [Start with Homebrew](start-with-homebrew.md)
 - [MCP over HTTP](../get-started/mcp-over-http.md)
 - [pREST Studio](../get-started/prest-studio.md)
-- [v2.6.0 release notes](../releases/v2.6.0.md)
+- [v2.8.1 release notes](../releases/v2.8.1.md)

@@ -17,13 +17,15 @@ brew install prestd
 
 Formula: [formulae.brew.sh/formula/prestd](https://formulae.brew.sh/formula/prestd) [![Homebrew](https://img.shields.io/badge/dynamic/json.svg?url=https://formulae.brew.sh/api/formula/prestd.json\&query=$.versions.stable\&label=homebrew)](https://formulae.brew.sh/formula/prestd)
 
-For MCP features you need **prestd v2.1.0+**. Check what Homebrew installed:
+Check which version Homebrew installed:
 
 ```sh
 brew info prestd
 ```
 
-If your formula is older than v2.1.0, upgrade with `brew upgrade prestd` or install from [GitHub Releases](https://github.com/prest/prest/releases) / [Docker](../deployment/deploying-with-docker.md) until the core formula catches up.
+{% hint style="danger" %}
+**You need v2.8.0 or later.** On 19 Dec 2026 the core formula was at 2.7.0, which is affected by the [security issues fixed in v2.8.0](../releases/v2.8.0.md#security-fixes). If `brew upgrade prestd` still gives an older version, install [v2.8.1 from GitHub Releases](https://github.com/prest/prest/releases/tag/v2.8.1) or use [Docker](../deployment/deploying-with-docker.md) until the formula catches up.
+{% endhint %}
 
 ***
 

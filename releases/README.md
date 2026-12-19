@@ -1,22 +1,31 @@
 # Releases
 
-**Latest published v2 release:** [v2.6.0](v2.6.0.md) (18 Nov 2026) — feature release: request IDs (`http.request_id_header`), `pg.application_name`, MCP `protocolVersion` negotiation, `PREST_CONFIG_JSON`, `http.allowed_hosts`, `pg.timezone`, a configurable `/auth` token lifetime (`auth.token_ttl`), `prestd auth create-user`, `$contains` on array columns, and `rows`/`columns`/msgpack renderers. It fixes no security advisory and includes every v2.5.3 fix.
+**Latest v2 release:** [v2.8.1](v2.8.1.md) (19 Dec 2026) — security release, recommended for every deployment. It publishes the binaries and Docker images for the [v2.8.0](v2.8.0.md) fixes, and also includes [v2.7.0](v2.7.0.md).
 
-**Latest tag:** [v2.8.0](v2.8.0.md) (18 Dec 2026) — security release, recommended for every deployment. It is tagged, but its images and binaries are not published yet; install it with `go install github.com/prest/prest/v2/cmd/prestd@v2.8.0`.
+For v1, see [v1.5.5](https://github.com/prest/prest/releases/tag/v1.5.5), the last v1 release.
 
-For stable v1 releases, see [GitHub Releases](https://github.com/prest/prest/releases/latest).
-
-## v2.8.0 highlights
+## v2.8.1 highlights
 
 | Area | Change |
 |------|--------|
-| Security | `:tsquery` filter values are bound parameters, which closes an SQL injection on PostgreSQL (GHSA-cjh5-49mf-7224) |
-| Auth | With `auth.enabled = true`, `prestd` refuses to start on an empty or too-short `jwt.key` instead of switching auth off (GHSA-6rr5-r952-c2c2) |
-| JWT | `jwt.default` tokens reach `[[access.users]]` and `[[queries.users]]` by `username` or `sub`; the response cache runs after auth and the ACL (GHSA-wh3g-mwxc-6g7j) |
-| Field ACL | Write filters, `_join` tables and `ON` clauses, `_groupby` function arguments, unparsed references and `schema.table.column` selects are checked and get **403** (GHSA-85q4-xhmq-ghr6, GHSA-4w7f-9j4w-86gp, GHSA-r67c-j9x6-j893, GHSA-vcmj-hc24-8wfw, GHSA-p3g9-5vc2-f2f9) |
-| Joins | A bare `_join` table is read from the schema in the URL, not through `search_path` (GHSA-69h6-wm35-gwfh); MySQL joins to another database are refused |
-| Catalog | `/show/...` lists only readable columns (GHSA-qf67-3jm6-mqvv); `/{database}/{schema}` and `/show/...` answer **401** with `[expose] tables = false` ([#1166](https://github.com/prest/prest/pull/1166)) |
-| Queries | Script errors no longer show server paths (GHSA-xj6f-2f2c-c73g) |
+| Security | Same code as v2.8.0: every fix below, now with binaries and images |
+| Build | Release archives are 64-bit only; 386, arm, mips and mipsle are dropped ([#1171](https://github.com/prest/prest/pull/1171)) |
+
+See [v2.8.1 release notes](v2.8.1.md). Before upgrading from v2.7.0 or earlier, read [Upgrading from v2.7.0](v2.8.0.md#upgrading-from-v270).
+
+## v2.8.0 highlights
+
+Tagged, with no binaries or images: install [v2.8.1](v2.8.1.md).
+
+| Area | Change |
+|------|--------|
+| Security | `:tsquery` filter values are bound parameters, which closes an SQL injection on PostgreSQL — critical ([GHSA-cjh5-49mf-7224](https://github.com/prest/prest/security/advisories/GHSA-cjh5-49mf-7224)) |
+| Auth | With `auth.enabled = true`, `prestd` refuses to start on an empty or too-short `jwt.key` instead of switching auth off ([GHSA-6rr5-r952-c2c2](https://github.com/prest/prest/security/advisories/GHSA-6rr5-r952-c2c2)) |
+| JWT | `jwt.default` tokens reach `[[access.users]]` and `[[queries.users]]` by `username` or `sub`; the response cache runs after auth and the ACL ([GHSA-wh3g-mwxc-6g7j](https://github.com/prest/prest/security/advisories/GHSA-wh3g-mwxc-6g7j)) |
+| Field ACL | Write filters, `_join` tables and `ON` clauses, `_groupby` function arguments, unparsed references and `schema.table.column` selects are checked and get **403** ([GHSA-85q4-xhmq-ghr6](https://github.com/prest/prest/security/advisories/GHSA-85q4-xhmq-ghr6), [GHSA-5j54-fcf8-r3ph](https://github.com/prest/prest/security/advisories/GHSA-5j54-fcf8-r3ph), [GHSA-4w7f-9j4w-86gp](https://github.com/prest/prest/security/advisories/GHSA-4w7f-9j4w-86gp), [GHSA-34v5-xwf7-r2fm](https://github.com/prest/prest/security/advisories/GHSA-34v5-xwf7-r2fm), [GHSA-x4jm-m4h7-2vr9](https://github.com/prest/prest/security/advisories/GHSA-x4jm-m4h7-2vr9), [GHSA-r67c-j9x6-j893](https://github.com/prest/prest/security/advisories/GHSA-r67c-j9x6-j893), [GHSA-vcmj-hc24-8wfw](https://github.com/prest/prest/security/advisories/GHSA-vcmj-hc24-8wfw), [GHSA-p3g9-5vc2-f2f9](https://github.com/prest/prest/security/advisories/GHSA-p3g9-5vc2-f2f9)) |
+| Joins | A bare `_join` table is read from the schema in the URL, not through `search_path` ([GHSA-69h6-wm35-gwfh](https://github.com/prest/prest/security/advisories/GHSA-69h6-wm35-gwfh)); MySQL joins to another database are refused ([GHSA-q225-rhqr-rx5r](https://github.com/prest/prest/security/advisories/GHSA-q225-rhqr-rx5r)) |
+| Catalog | `/show/...` lists only readable columns ([GHSA-qf67-3jm6-mqvv](https://github.com/prest/prest/security/advisories/GHSA-qf67-3jm6-mqvv)); `/{database}/{schema}` and `/show/...` answer **401** with `[expose] tables = false` ([#1166](https://github.com/prest/prest/pull/1166)) |
+| Queries | Script errors no longer show server paths ([GHSA-xj6f-2f2c-c73g](https://github.com/prest/prest/security/advisories/GHSA-xj6f-2f2c-c73g)) |
 | Cache | Cache key includes request settings when `pg.request_settings` is on ([#1166](https://github.com/prest/prest/pull/1166)) |
 
 See [v2.8.0 release notes](v2.8.0.md) and [Changes since v2.7.0 (in v2.8.0)](main-since-v2.7.0.md). Before upgrading, read [Upgrading from v2.7.0](v2.8.0.md#upgrading-from-v270).

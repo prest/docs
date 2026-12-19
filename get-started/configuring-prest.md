@@ -259,7 +259,7 @@ key = "a-secret-of-at-least-32-bytes!!!"
 **HMAC key length (v2.4.2+):** `jwt.key` must meet the RFC 7518 minimum for its algorithm — **32 bytes** for `HS256` (the default), **48** for `HS384`, **64** for `HS512` ([#1017](https://github.com/prest/prest/pull/1017)). What happens to a missing or shorter key depends on the version:
 
 - **v2.4.2 to v2.7.0:** the key is **discarded at startup**; pREST keeps serving with `/auth` unregistered and the auth middleware passing requests through unauthenticated.
-- **From v2.8.0:** with `auth.enabled = true`, prestd **refuses to start** on an empty or too-short `jwt.key`, so auth is never switched off silently. Debug mode does not bypass the check, and `jwt.jwks` or `jwt.wellknownurl` does not replace `jwt.key` for `[auth]`, because `/auth` signs and verifies with it. The errors are `auth.enabled is true but jwt.key is empty (required to verify HS256 tokens)` and `jwt.key is shorter than the minimum required for the configured HMAC algorithm (algo HS256: got 6 bytes, want 32)` (GHSA-6rr5-r952-c2c2).
+- **From v2.8.0:** with `auth.enabled = true`, prestd **refuses to start** on an empty or too-short `jwt.key`, so auth is never switched off silently. Debug mode does not bypass the check, and `jwt.jwks` or `jwt.wellknownurl` does not replace `jwt.key` for `[auth]`, because `/auth` signs and verifies with it. The errors are `auth.enabled is true but jwt.key is empty (required to verify HS256 tokens)` and `jwt.key is shorter than the minimum required for the configured HMAC algorithm (algo HS256: got 6 bytes, want 32)` ([GHSA-6rr5-r952-c2c2](https://github.com/prest/prest/security/advisories/GHSA-6rr5-r952-c2c2)).
 - **`jwt.default = true` with `auth.enabled = false`:** unchanged. A too-short key is discarded and, without `jwks` or `wellknownurl`, the default JWT middleware is disabled with an error log.
 
 Full detail and the log lines to grep for: [Auth — HMAC key requirements](../api-reference/auth.md#hmac-key-requirements-v242).
@@ -553,7 +553,7 @@ Set the `PREST_LOG_LEVEL` environment variable to control verbosity:
 
 ### Custom queries storage
 
-Filesystem scripts under `PREST_QUERIES_LOCATION` / `[queries] location` are the default. In **v2.2.0+**, database-backed storage and the `/_QUERIES/registry` admin API are also available — see [Custom Queries](../api-reference/custom-queries.md) and [v2.2.0](../releases/v2.2.0.md). The commented sample in [`samples/prest.sample.toml`](https://github.com/prest/prest/blob/v2.2.0/samples/prest.sample.toml) lists every `[queries]` key.
+Filesystem scripts under `PREST_QUERIES_LOCATION` / `[queries] location` are the default. In **v2.2.0+**, database-backed storage and the `/_QUERIES/registry` admin API are also available — see [Custom Queries](../api-reference/custom-queries.md) and [v2.2.0](../releases/v2.2.0.md). The commented sample in [`samples/prest.sample.toml`](https://github.com/prest/prest/blob/v2.8.1/samples/prest.sample.toml) lists every `[queries]` key.
 
 ### pREST Studio
 

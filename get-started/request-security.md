@@ -280,7 +280,7 @@ The guard fails closed. If a `[guard]` value cannot be used, prestd still starts
 A value is invalid when:
 
 * `enabled`, `passive`, `penetration_detection`, `auto_ban` or `redis_fail_open` is not a boolean, such as `yes` or `on`. `true`, `false`, `1` and `0` work.
-* `rate_limit`, `rate_limit_window` or `max_body_bytes` is not a whole number, such as `100/min` or `2.5`, `rate_limit` is negative, or `rate_limit_window` or `max_body_bytes` is `0` or less. An integer that does not fit Go's `int` is invalid too: a fractional or overflowing number, `±Inf`, or on a 32-bit build anything above 2^31-1, `max_body_bytes` included (v2.7.0, [#1148](https://github.com/prest/prest/pull/1148)).
+* `rate_limit`, `rate_limit_window` or `max_body_bytes` is not a whole number, such as `100/min` or `2.5`, `rate_limit` is negative, or `rate_limit_window` or `max_body_bytes` is `0` or less. An integer that does not fit Go's `int` is invalid too: a fractional or overflowing number, or `±Inf` (v2.7.0, [#1148](https://github.com/prest/prest/pull/1148)).
 * A `blacklist`, `whitelist` or `trusted_proxies` entry is not an IP address or CIDR range.
 * A `block_cloud_providers` name is unknown.
 * Redis is unreachable when prestd starts and `redis_fail_open = false`.

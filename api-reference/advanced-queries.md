@@ -109,7 +109,7 @@ Is native feature of PostgreSQL since version 8.3, read more [here](https://www.
 
 > A tsquery value stores lexemes that are to be searched for, and combines them honoring the Boolean operators & (AND), | (OR), and ! (NOT). Parentheses can be used to enforce grouping of the operators. `SELECT 'fat & rat'::tsquery;`
 
-> **Security note:** from v2.8.0, the value and the language are sent as bound parameters. Up to v2.7.0 they were written into the SQL text, which allowed SQL injection on sessions with `standard_conforming_strings = off` (GHSA-cjh5-49mf-7224): upgrade. A malformed tsquery value is **400** `syntax error in tsquery`.
+> **Security note:** from v2.8.0, the value and the language are sent as bound parameters. Up to v2.7.0 they were written into the SQL text, which allowed SQL injection on sessions with `standard_conforming_strings = off` ([GHSA-cjh5-49mf-7224](https://github.com/prest/prest/security/advisories/GHSA-cjh5-49mf-7224)): upgrade. A malformed tsquery value is **400** `syntax error in tsquery`.
 
 ```
 ?FIELD:tsquery=VALUE

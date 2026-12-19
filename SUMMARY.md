@@ -20,6 +20,7 @@
   * [SQLite (roadmap)](databases/sqlite.md)
   * [SQL Server (roadmap)](databases/sql-server.md)
 * [Releases](releases/README.md)
+  * [v2.8.1](releases/v2.8.1.md)
   * [v2.8.0](releases/v2.8.0.md)
   * [Changes since v2.7.0 (in v2.8.0)](releases/main-since-v2.7.0.md)
   * [v2.7.0](releases/v2.7.0.md)

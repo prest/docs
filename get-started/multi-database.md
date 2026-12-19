@@ -273,7 +273,7 @@ Single-database deployments without `[[databases]]` keep working. To serve a few
 
 ## Local testing
 
-Multi-cluster integration tests live in [`integration/postgres/controllers/multicluster_test.go`](https://github.com/prest/prest/blob/v2.5.2/integration/postgres/controllers/multicluster_test.go). They require a second Postgres service (`PREST_PG_HOST_B`) provided by [`integration/postgres/docker-compose.yml`](https://github.com/prest/prest/blob/v2.5.2/integration/postgres/docker-compose.yml):
+Multi-cluster integration tests live in [`integration/postgres/controllers/multicluster_test.go`](https://github.com/prest/prest/blob/v2.8.1/integration/postgres/controllers/multicluster_test.go). They require a second Postgres service (`PREST_PG_HOST_B`) provided by [`integration/postgres/docker-compose.yml`](https://github.com/prest/prest/blob/v2.8.1/integration/postgres/docker-compose.yml):
 
 ```bash
 make test-integration
