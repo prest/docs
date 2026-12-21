@@ -1,7 +1,7 @@
 ---
 description: >-
   Turn on pREST's opt-in [guard] middleware for per-client rate limits, attack
-  payload inspection, IP allow and block lists, auto-bans and shared Redis state.
+  payload inspection, IP allow and block lists, auto-bans and shared state.
 ---
 
 # Request security
@@ -12,7 +12,11 @@ Turn on `[guard]` to rate-limit each client, refuse requests that carry attack p
 Available from v2.7.0 ([#1044](https://github.com/prest/prest/pull/1044)).
 {% endhint %}
 
-The guard runs inside pREST on the [guard-core](https://github.com/rennf93/guard-core-go) engine. It complements a reverse proxy or gateway in front of pREST; it does not replace one.
+The guard runs inside pREST. Payload inspection uses [Coraza](https://github.com/corazawaf/coraza) with the [OWASP Core Rule Set](https://coreruleset.org/) (CRS) v4 at paranoia level 1. Rate-limit counts and bans live in a cache store: each instance's memory by default, or Redis. The guard complements a reverse proxy or gateway in front of pREST; it does not replace one.
+
+{% hint style="info" %}
+After v2.8.1 ([#1172](https://github.com/prest/prest/pull/1172)) the guard no longer uses the guard-core engine. See [Upgrading from guard-core](#upgrading-from-guard-core) for what changes.
+{% endhint %}
 
 ---
 
@@ -47,16 +51,18 @@ PREST_GUARD_EXCLUDE_PATHS=/_health,/_ready
 | `guard.rate_limit` | `PREST_GUARD_RATE_LIMIT` | `0` | Requests each client IP may send per window. `0` turns rate limiting off. See [Rate limits](#rate-limits) |
 | `guard.rate_limit_window` | `PREST_GUARD_RATE_LIMIT_WINDOW` | `60` | Window length in seconds |
 | `guard.penetration_detection` | `PREST_GUARD_PENETRATION_DETECTION` | `true` | Inspect requests for attack payloads. See [Payload inspection](#payload-inspection) |
-| `guard.max_body_bytes` | `PREST_GUARD_MAX_BODY_BYTES` | `8192` | How many leading bytes of a request body are inspected |
+| `guard.max_body_bytes` | `PREST_GUARD_MAX_BODY_BYTES` | `8192` | How many leading bytes of a request body are inspected. See [Large bodies](#large-bodies) |
+| `guard.excluded_rules` | `PREST_GUARD_EXCLUDED_RULES` | `[]` | CRS rule IDs to turn off. See [Excluding rules](#excluding-rules) |
 | `guard.blacklist` | `PREST_GUARD_BLACKLIST` | `[]` | IP addresses and CIDR ranges to refuse. See [IP allow and block lists](#ip-allow-and-block-lists) |
 | `guard.whitelist` | `PREST_GUARD_WHITELIST` | `[]` | When not empty, the **only** IP addresses and ranges let in |
 | `guard.exclude_paths` | `PREST_GUARD_EXCLUDE_PATHS` | `[]` | Paths that skip every guard check. See [Excluded paths](#excluded-paths) |
 | `guard.trusted_proxies` | `PREST_GUARD_TRUSTED_PROXIES` | `[]` | Proxies whose `X-Forwarded-For` header names the client. See [Clients behind a proxy](#clients-behind-a-proxy) |
 | `guard.auto_ban` | `PREST_GUARD_AUTO_BAN` | `false` | Ban a client for an hour after repeated attack payloads. See [Auto-ban](#auto-ban) |
 | `guard.block_cloud_providers` | `PREST_GUARD_BLOCK_CLOUD_PROVIDERS` | `[]` | Refuse clients in these providers' published address ranges. See [Cloud provider ranges](#cloud-provider-ranges) |
-| `guard.redis_url` | `PREST_GUARD_REDIS_URL` | | Share rate-limit and ban state through Redis. See [Several instances](#several-instances) |
-| `guard.redis_prefix` | `PREST_GUARD_REDIS_PREFIX` | `prest_guard` | Prefix of the guard's Redis keys |
-| `guard.redis_fail_open` | `PREST_GUARD_REDIS_FAIL_OPEN` | `true` | Keep serving on per-instance state when Redis does not answer. `false` refuses requests instead |
+| `guard.cache_url` | `PREST_GUARD_CACHE_URL` | empty (memory) | Where rate-limit counts and bans are kept: empty or `memory://` for each instance's memory, `redis://` or `rediss://` to share them. See [Several instances](#several-instances) |
+| `guard.cache_prefix` | `PREST_GUARD_CACHE_PREFIX` | `prest_guard` | Prefix of the guard's keys in the cache store |
+| `guard.cache_fail_open` | `PREST_GUARD_CACHE_FAIL_OPEN` | `true` | Keep serving on per-instance memory when the cache store does not answer. `false` refuses requests with `503` instead |
+| `guard.redis_url`, `guard.redis_prefix`, `guard.redis_fail_open` | `PREST_GUARD_REDIS_*` | | Older names of the three `cache_*` keys, still read. See [Older Redis keys](#older-redis-keys) |
 
 A `guard` object in [`PREST_CONFIG_JSON`](configuring-prest.md#configuration-as-json) is applied too. Every value is checked strictly: one that cannot be used makes every request answer `500`, as described in [Invalid configuration](#invalid-configuration).
 
@@ -86,21 +92,23 @@ The guard therefore covers `/auth`, `/_QUERIES`, `/_mcp`, `/_health`, `/_ready` 
 
 | Reason | Status | `error` | `check` in the log |
 | ------ | ------ | ------- | ------------------ |
-| Over the rate limit | `429`, with `Retry-After` set to `rate_limit_window` | `Too many requests` | `rate_limit` |
-| Attack payload found | `400` | `Suspicious activity detected` | `suspicious_activity` |
+| Over the rate limit | `429`, with `Retry-After` set to the seconds left in the window | `Too many requests` | `rate_limit` |
+| Attack payload found, or a request the CRS protocol rules refuse | `400` | `Suspicious activity detected` | `suspicious_activity` |
 | Client on `blacklist`, or not on a non-empty `whitelist` | `403` | `Forbidden` | `ip_security` |
+| The request that triggers an [auto-ban](#auto-ban) | `403` | `IP has been banned` | `suspicious_activity` |
 | Client banned by [auto-ban](#auto-ban) | `403` | `IP address banned` | `ip_security` |
 | Client in a blocked cloud range | `403` | `Cloud provider IP not allowed` | `cloud_provider` |
+| Cache store not answering with `cache_fail_open = false`, or the [memory store](#memory-store-limit) full of live bans | `503` | `Service temporarily unavailable` | |
 
 The body is pREST's usual error, `{"error": "Too many requests"}`, and follows `_renderer` like any other error. The guard's own `500` answers are covered in [Invalid configuration](#invalid-configuration) and [Several instances](#several-instances). The response keeps the CORS headers and, when configured, the [request ID](configuring-prest.md#request-ids), so a browser app can read it.
 
 Each refusal is logged as a warning:
 
 ```json
-{"time":"2026-11-27T10:15:02Z","level":"WARN","msg":"guard request blocked","passive":false,"check":"rate_limit","reason":"Rate limit exceeded for IP: 198.51.100.4 (101 requests in 60s window)","trigger":"","client_ip":"198.51.100.4","method":"GET","path":"/db/public/orders"}
+{"time":"2026-11-27T10:15:02Z","level":"WARN","msg":"guard request blocked","passive":false,"check":"rate_limit","reason":"Rate limit exceeded (100 requests)","trigger":"","client_ip":"198.51.100.4","method":"GET","path":"/db/public/orders"}
 ```
 
-For a payload, `reason` names the part of the request that matched, such as `Query param 'name'`, `Header 'cookie'` or `Request body field 'note'`, and the pattern it matched.
+For a payload, `trigger` lists the CRS rules that matched, such as `crs rules 942100,949110`. The log never contains the payload itself. For a cloud range, `trigger` is the provider.
 
 ## Response headers
 
@@ -132,26 +140,48 @@ pREST has no setting to change or remove them. Responses on [excluded paths](#ex
 
 `rate_limit` caps how many requests one client IP may send in any `rate_limit_window` seconds, across all routes together. Every request over the limit gets `429`.
 
-* The window slides: pREST counts the client's requests of the last `rate_limit_window` seconds. Refused requests count too, so a client that keeps retrying stays refused until it slows down.
+* The window is fixed: it starts at the client's first request and lasts `rate_limit_window` seconds, then the count starts again from zero. Refused requests count too.
 * The guard counts requests before any token is checked, so unauthenticated requests and `POST /auth` logins count too. This also slows down password guessing.
 * CORS preflights do not count: the CORS layer answers them before the guard runs.
-* Each instance counts on its own unless `redis_url` is set. See [Several instances](#several-instances).
+* Each instance counts on its own unless `cache_url` points to Redis. See [Several instances](#several-instances).
 * Behind a load balancer, set [`trusted_proxies`](#clients-behind-a-proxy), or every client shares the balancer's address and one limit.
 * Health probes count like any other client. Put `/_health` and `/_ready` in `exclude_paths` so a probe never gets `429`.
 
 ## Payload inspection
 
-With `penetration_detection = true` (the default), the guard looks for attack patterns, such as SQL injection, cross-site scripting, path traversal and command injection, in the URL path, the query parameters, the request headers (cookies included) and the first `max_body_bytes` bytes of the body. A match gets `400`.
+With `penetration_detection = true` (the default), the guard runs the OWASP CRS request rules at paranoia level 1 on the URL path, the query parameters, the request headers (cookies included) and the first `max_body_bytes` bytes of the body. It looks for attacks such as SQL injection, cross-site scripting, path traversal and command injection, and enforces the CRS protocol rules. A match gets `400`.
 
-pREST's own query syntax passes, for example `id=$in.1,2`, `name=$ilike.%25smith%25`, `_order=-id` and `_count=*`.
+pREST's own query syntax passes, for example `id=$in.1,2`, `name=$ilike.%25smith%25`, `_order=-id` and `_count=*`. CRS rule 942290 is turned off for that reason.
 
 {% hint style="warning" %}
-**Legitimate data can look like an attack.** A write whose body holds SQL text such as `SELECT * FROM t WHERE a = 1`, an HTML snippet with a `<script>` tag, or `; DROP TABLE` is refused with `400`, and so is a filter value such as `union select` or `../../`. If your data contains such text, run in [passive mode](#passive-mode) first and read the log. Then exclude the affected paths, or set `penetration_detection = false` to keep only rate limits and IP rules.
+**Legitimate data can look like an attack.** A write whose body holds an HTML snippet with a `<script>` tag, a file path such as `../../etc/passwd`, or text such as `sleep(8) hours` is refused with `400`, and so is a filter value such as `union select`. With [`auto_ban`](#auto-ban) these count toward a ban, so a client that stores such data can get itself banned. If your data contains such text, run in [passive mode](#passive-mode) first, read the rule IDs in the log, and [exclude those rules](#excluding-rules). You can also exclude the affected paths, or set `penetration_detection = false` to keep only rate limits and IP rules.
 {% endhint %}
 
-* Body content past `max_body_bytes` is not inspected, and the request is still served. A larger value inspects more of each body at a higher CPU cost per request.
+* A request with a body needs a `Content-Type` the CRS allows, such as `application/json`, `application/x-www-form-urlencoded` or `multipart/form-data`. A body with no `Content-Type` (rules 920340 and 920640) or with `text/plain` (rule 920420) gets `400`. These protocol rules never count toward a ban.
 * Clients on a non-empty `whitelist` are not inspected.
-* With [`auto_ban`](#auto-ban), repeated matches ban the client.
+* With [`auto_ban`](#auto-ban), repeated attack matches ban the client.
+
+### Large bodies
+
+Only the first `max_body_bytes` bytes of a body are inspected. The request is still served in full, so a payload placed after that point is not seen. A JSON body cut off at the limit is inspected as raw text, so padding the start of a body does not hide a payload inside the limit. A larger `max_body_bytes` inspects more of each body at a higher CPU cost per request. If clients must not send uninspected data, cap the body size at your proxy to the same value.
+
+### Excluding rules
+
+`excluded_rules` turns off CRS rules by ID, for content your application legitimately stores. Take the IDs from the `trigger` field of the log, in [passive mode](#passive-mode) or after a refusal:
+
+```toml
+[guard]
+enabled = true
+excluded_rules = [930100, 930110, 930120, 932160]   # file paths in request bodies
+```
+
+```shell
+PREST_GUARD_EXCLUDED_RULES=930100,930110,930120,932160
+```
+
+* An excluded rule is off for every route and every client. Other rules still apply: excluding the path-traversal rules does not let SQL injection through.
+* Only CRS detection rules can be excluded, from `911100` to `944999`. An ID outside that range, such as `949110`, which decides the refusal itself, makes every request answer `500`. See [Invalid configuration](#invalid-configuration).
+* To accept `text/plain` bodies, exclude `920420`. To accept bodies with no `Content-Type`, exclude `920340` and `920640`.
 
 ## IP allow and block lists
 
@@ -211,12 +241,13 @@ When the connection comes from a listed proxy, pREST reads `X-Forwarded-For` fro
 
 ## Auto-ban
 
-`auto_ban = true` bans a client that keeps sending attack payloads. pREST counts the requests flagged in each attack category for each client. The request that brings a count to 10 gets `403` `IP address banned`, and so does every request from that client for the next hour, whatever it contains. Other clients are not affected.
+`auto_ban = true` bans a client that keeps sending attack payloads. pREST counts each client's requests that match an attack rule. The request that brings the count to 10 gets `403` `IP has been banned`, and every request from that client for the next hour gets `403` `IP address banned`, whatever it contains. Other clients are not affected.
 
 * The threshold (10) and the ban length (one hour) are fixed.
-* Requests refused by the rate limit do not count toward a ban.
-* The counts are kept in each instance's memory until prestd restarts. Bans are kept in memory too, or in Redis when `redis_url` is set.
-* Loopback addresses (`127.0.0.0/8` and `::1`) are never banned.
+* The count starts at the client's first match and expires an hour later. Ten matches spread over more than an hour do not ban.
+* Only attack rules count (CRS families 913, 921 and 930 to 944). Protocol refusals such as a disallowed `Content-Type`, and requests refused by the rate limit, do not.
+* Counts and bans are kept in the [cache store](#several-instances), so they are shared when `cache_url` points to Redis.
+* Loopback addresses (`127.0.0.0/8` and `::1`) and `trusted_proxies` addresses are never banned. The refusal is logged.
 
 {% hint style="warning" %}
 Behind a load balancer, set `trusted_proxies` before you turn on `auto_ban`. Otherwise the ban lands on the balancer's address and locks out every client at once. That is why `auto_ban` is off by default.
@@ -230,9 +261,13 @@ enabled = true
 block_cloud_providers = ["AWS", "GCP", "Azure"]
 ```
 
-A client whose address is in one of these providers' published ranges gets `403`. The accepted names are `AWS`, `GCP`, `Azure`, `DigitalOcean`, `Linode` and `Vultr`, written exactly so. Any other name makes every request answer `500`.
+A client whose address is in one of these providers' published ranges gets `403`. The accepted names are `AWS`, `GCP`, `Azure`, `DigitalOcean`, `Linode` and `Vultr`, in any letter case. Any other name makes every request answer `500`.
 
-pREST downloads the ranges from each provider when it starts and refreshes them every hour, so it needs outbound HTTPS access to the providers' sites. If a download fails, pREST logs it and lets that provider's addresses through until a later refresh succeeds.
+To let one region through, add `:!` and the region: `"AWS:!eu-west-1"` blocks AWS except `eu-west-1`. Regions exist for AWS (its region names) and GCP (its scopes, such as `us-central1`).
+
+pREST downloads the ranges in the background after the first request and refreshes them every hour, so it needs outbound HTTPS access to the providers' sites. Until a provider's first download succeeds, its addresses are let through. If a download fails, pREST logs `cloud provider range refresh failed`, keeps the ranges it already has, and retries a minute later. Each instance downloads its own copy.
+
+Clients on a non-empty `whitelist` are not checked.
 
 ## Excluded paths
 
@@ -244,30 +279,42 @@ enabled = true
 exclude_paths = ["/_health", "/_ready"]
 ```
 
-While `exclude_paths` is empty, the guard engine's own defaults apply instead: `/docs`, `/redoc`, `/openapi.json`, `/openapi.yaml`, `/favicon.ico` and `/static`, with everything below them, skip payload inspection, though rate limits and the IP lists still apply. pREST serves none of these paths, so this only matters for a database named `docs` or `static`. Setting `exclude_paths` replaces the defaults.
+While `exclude_paths` is empty, no path is excluded.
 
 ## Several instances
 
-Without `redis_url`, each instance keeps its own rate-limit counts and bans in memory, and a restart clears them. A client whose requests are spread over several instances can then send `rate_limit` requests to each one. Set `redis_url` to share the state:
+Rate-limit counts, attack counts and bans live in the cache store that `cache_url` names. Without it, each instance keeps them in memory, and a restart clears them. A client whose requests are spread over several instances can then send `rate_limit` requests to each one. Point `cache_url` at Redis to share the state:
 
 ```toml
 [guard]
 enabled = true
 rate_limit = 100
-redis_url = "redis://redis:6379/0"
+cache_url = "redis://prest_guard:secret@redis:6379/0"
 ```
 
+* `rediss://` connects over TLS. Any other scheme than `memory`, `redis` and `rediss` makes every request answer `500`. Logs and errors never include the URL, which can hold a password.
 * Counts and bans then survive a restart of prestd.
-* Keys start with `redis_prefix` exactly as written, with no separator added: the default gives keys such as `prest_guardrate_limit:rate:198.51.100.4`. Give each deployment that shares a Redis database its own prefix.
+* Keys are `cache_prefix`, a colon, then the key, such as `prest_guard:rate_limit:198.51.100.4`. Give each deployment that shares a Redis database its own prefix.
+* The Redis user needs `MULTI`, `EXEC`, `SET`, `INCR`, `PTTL`, `PEXPIRE` and `EXISTS` on `<cache_prefix>:*`. It does not need scripting.
 
-`redis_fail_open` decides what happens when Redis does not answer:
+### Memory store limit
 
-| `redis_fail_open` | Redis unreachable when prestd starts | Redis stops answering later |
-| ----------------- | ------------------------------------ | --------------------------- |
-| `true` (default) | Logs `Redis unavailable during initialization, failing open` and serves on per-instance state | Requests are served on per-instance state |
-| `false` | Every request gets `500` `guard configuration invalid` until prestd is restarted with Redis reachable | Requests get `500` `Security check failed` until Redis answers again |
+The memory store holds at most 10,000 keys per instance: one per client for the rate limit and for attack counts, and one per ban. When it is full, a new key replaces the count that expires soonest, so under a flood of distinct addresses some clients' rate-limit or attack counts start again from zero. A live ban is never replaced. If only live bans are left, requests that need a new key get `503` `Service temporarily unavailable` until bans expire. Use Redis when you expect more distinct clients than that within a window.
 
-While Redis is not answering, each request first waits for the Redis timeouts, which can take several seconds.
+### When the store does not answer
+
+`cache_fail_open` decides what happens when the cache store does not answer. pREST does not contact Redis at startup, so it starts either way:
+
+| `cache_fail_open` | While Redis does not answer |
+| ----------------- | --------------------------- |
+| `true` (default) | Requests are served on per-instance memory. A ban written then lasts its full hour, even after Redis is back |
+| `false` | Requests get `503` `Service temporarily unavailable` until Redis answers again |
+
+pREST logs `guard cache store unavailable` once when the store stops answering and `guard cache store recovered` when it is back. While Redis is not answering, each request first waits for the Redis timeouts, which can take several seconds. In [passive mode](#passive-mode) requests are always served.
+
+### Older Redis keys
+
+`redis_url`, `redis_prefix` and `redis_fail_open` are still read as `cache_url`, `cache_prefix` and `cache_fail_open`. Set either name of a pair. If both are set to different values, every request answers `500`. See [Invalid configuration](#invalid-configuration).
 
 ## Invalid configuration
 
@@ -279,15 +326,31 @@ The guard fails closed. If a `[guard]` value cannot be used, prestd still starts
 
 A value is invalid when:
 
-* `enabled`, `passive`, `penetration_detection`, `auto_ban` or `redis_fail_open` is not a boolean, such as `yes` or `on`. `true`, `false`, `1` and `0` work.
+* `enabled`, `passive`, `penetration_detection`, `auto_ban`, `cache_fail_open` or `redis_fail_open` is not a boolean, such as `yes` or `on`. `true`, `false`, `1` and `0` work.
 * `rate_limit`, `rate_limit_window` or `max_body_bytes` is not a whole number, such as `100/min` or `2.5`, `rate_limit` is negative, or `rate_limit_window` or `max_body_bytes` is `0` or less. An integer that does not fit Go's `int` is invalid too: a fractional or overflowing number, or `±Inf` (v2.7.0, [#1148](https://github.com/prest/prest/pull/1148)).
 * A `blacklist`, `whitelist` or `trusted_proxies` entry is not an IP address or CIDR range.
 * A `block_cloud_providers` name is unknown.
-* Redis is unreachable when prestd starts and `redis_fail_open = false`.
+* An `excluded_rules` entry is not a whole number, or is outside `911100` to `944999`.
+* `cache_url` has an unknown scheme or cannot be parsed.
+* A `cache_*` key and its older `redis_*` name are both set to different values.
 
 {% hint style="warning" %}
 The first two cases apply even while the guard is off. A boolean or number in `[guard]` that cannot be read makes every request answer `500`, even with `enabled` unset or `false`.
 {% endhint %}
+
+## Upgrading from guard-core
+
+Releases up to v2.8.1 ran the guard on guard-core. After the upgrade:
+
+* A `POST`, `PUT` or `PATCH` with a body and no `Content-Type`, or with `text/plain`, gets `400`. Send `Content-Type: application/json`, or [exclude](#excluding-rules) `920340`, `920640` and `920420`.
+* Different text is flagged: the CRS rules replace guard-core's patterns. Run a while in [passive mode](#passive-mode) and read the log before you enforce.
+* Bans and counts guard-core kept in Redis are not read, so existing bans are dropped. Do not run both versions on the same prefix at once; set a new `cache_prefix` for a clean cut.
+* The Redis user needs the commands listed in [Several instances](#several-instances). An ACL written for guard-core may not cover them.
+* Attack counts expire an hour after a client's first match, and they are shared across instances through the store.
+* The rate-limit window is fixed instead of sliding, and `Retry-After` gives the seconds left in it.
+* With fail-open off, an unreachable Redis no longer stops the guard at startup: prestd starts, and requests get `503` until Redis answers.
+* `exclude_paths` no longer has default entries.
+* Go programs that call `middlewares.GuardMiddleware` without pREST's `app` package must `import _ "github.com/prest/prest/v2/cache/redisstore"` to use a `redis://` URL.
 
 ---
 
@@ -295,13 +358,13 @@ The first two cases apply even while the guard is off. A boolean or number in `[
 
 | Symptom | Cause | Fix |
 | ------- | ----- | --- |
-| Every request answers `500` `{"error":"guard configuration invalid"}` | A `[guard]` value is invalid, or Redis was unreachable at startup with `redis_fail_open = false` | Read the `err` field of the `guard config invalid, failing closed` log line. See [Invalid configuration](#invalid-configuration) |
+| Every request answers `500` `{"error":"guard configuration invalid"}` | A `[guard]` value is invalid | Read the `err` field of the `guard config invalid, failing closed` log line. See [Invalid configuration](#invalid-configuration) |
+| Every request answers `503` `Service temporarily unavailable` | The cache store does not answer, or the Redis user lacks a permission, with `cache_fail_open = false` | Read the `guard cache store unavailable` log line. See [When the store does not answer](#when-the-store-does-not-answer) |
 | Every client gets `403` `Forbidden` | `whitelist` has entries, so only those addresses are let in | Empty `whitelist`, or list every client range. See [IP allow and block lists](#ip-allow-and-block-lists) |
 | All clients get `429` together, or one ban locks everyone out | pREST is behind a proxy and sees only the proxy's address | Set `trusted_proxies`. See [Clients behind a proxy](#clients-behind-a-proxy) |
 | Load balancer or Kubernetes probes fail with `429` or `403` | Probes go through the guard like any client | Add `/_health` and `/_ready` to `exclude_paths` |
-| A normal-looking write gets `400` `Suspicious activity detected` | Payload inspection matched text in the request | Read `reason` in the log. See [Payload inspection](#payload-inspection) |
+| A normal-looking write gets `400` `Suspicious activity detected` | A CRS rule matched text in the request, or the body has no `Content-Type` or `text/plain` | Read the rule IDs in `trigger`. See [Payload inspection](#payload-inspection) and [Excluding rules](#excluding-rules) |
 | `PREST_GUARD_EXCLUDE_PATHS` has no effect | The paths were separated by spaces | Separate them with commas. See [Environment variable lists](#environment-variable-lists) |
-| The log shows `The connecting IP (…) already appears inside its own X-Forwarded-For chain` | Expected with `trusted_proxies`: pREST resolves the client before the guard engine sees the request | Nothing. The engine logs it once |
 
 ---
 
