@@ -52,6 +52,13 @@ The mock adapter stores responses in `Mock.Items`. Each query-like or
 mutation-like method consumes the next queued item and returns it as a
 `scanner.PrestScanner`.
 
+See the [runnable query example](https://github.com/prest/prest/blob/main/adapters/mock/query_example_test.go)
+for a successful query followed by an error. Run it from the pREST repository root:
+
+```sh
+go test -run '^TestQueryExample$' ./adapters/mock
+```
+
 Queue items with `AddItem`:
 
 ```go
