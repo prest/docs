@@ -193,10 +193,45 @@ make deps-upgrade
 - `deps-upgrade-studio` runs `corepack enable` in `studio/`, then `pnpm update`. Studio dependencies stay within their `package.json` ranges.
 - `STUDIO_UPDATE_FLAGS=--latest` also takes major versions of the Studio dependencies, for example `make deps-upgrade STUDIO_UPDATE_FLAGS=--latest`.
 
+### Package moves in v2.8.2
+
+If your Go code imports pREST, check its imports after you move to v2.8.2. Some
+types left `adapters/` for their own packages. `adapters/` now holds only interfaces,
+and the moved types have no aliases left behind:
+
+| v2.8.1 | v2.8.2 |
+| ------ | ------ |
+| `adapters.ErrRelationNotFound`, `ErrUnavailable`, `IsUnavailable` | `dberr.*` |
+| `adapters.BoundValues`, `HasDefaults`, `DefaultValue` | `batchvalues.*` |
+| `adapters.GroupByFromRequest` | `requestquery.GroupByFromRequest` |
+| `adapters.JoinFromRequest`, `ErrInvalidJoinTarget` | `requestquery.*` |
+| `adapters.RequestColumns`, `JoinTarget` | `requestcolumns.RequestColumns`, `requestcolumns.JoinTarget` |
+| `adapters.StoredQuery`, `ImportReport` | `querystore.*` |
+| `adapters.ScriptSource` | `scriptsource.ScriptSource` |
+| `adapters.SimpleRegistry`, `NewRegistry`, `ErrAdapterNotFound` | `registry.*` |
+| `adapters/scanner.PrestScanner` | `scanner.PrestScanner` |
+| `adapters/access.TableAllowed`, `FieldsFor`, `ScriptAllowed`, `ReservedTable`, `ErrReservedTable` | `access.*` |
+
+Interface names and method names did not change. Methods of three ports now name a
+moved type in their signature, so an adapter outside the repository must change its
+code, not only its imports:
+
+* `RequestColumnsLister.RequestColumns` returns `requestcolumns.RequestColumns`
+  ([`adapters/request_columns.go:15`](https://github.com/prest/prest/blob/v2.8.2/adapters/request_columns.go#L15)).
+* `QueryRegistry` methods `ListQueries`, `GetQuery`, `UpsertQuery` and
+  `ImportFromFilesystem` use `querystore.StoredQuery` and `querystore.ImportReport`
+  ([`adapters/query_registry.go:11-15`](https://github.com/prest/prest/blob/v2.8.2/adapters/query_registry.go#L11-L15)).
+* `ScriptRunner.ResolveScript` returns `scriptsource.ScriptSource`
+  ([`adapters/scripts.go:11`](https://github.com/prest/prest/blob/v2.8.2/adapters/scripts.go#L11)).
+
+Rebuild your code against v2.8.2 and fix each import and signature the compiler reports.
+
+Large integers: from v2.8.2, a Go value of more than 2^53 scanned into a typed integer field keeps its exact value ([#1157](https://github.com/prest/prest/pull/1157)). Scanning into `map[string]interface{}` still decodes numbers as `float64`, so precision can still be lost there. JSON responses were already exact in v2.8.1 and are unchanged.
+
 ### Version - Patterns
 
 _**prestd**_ has the `main` branch as a tip branch and has version branches such as `v1.1` and `v2`. `v1.1` is a release branch and we will tag `v1.1.0` for binary download. If `v1.1.0` has bugs, we will accept pull requests on the `v1.1` branch and publish a `v1.1.1` tag, after bringing the bug fix also to the main branch.
 
-[v2.8.1](../releases/v2.8.1.md), a security release, is the latest v2 release. RC tags (e.g. `v2.0.0-rc6`) were published during the release candidate phase. See the [Releases](../releases/README.md) page for the changelog.
+[v2.8.2](../releases/v2.8.2.md), a security release, is the latest v2 release. RC tags (e.g. `v2.0.0-rc6`) were published during the release candidate phase. See the [Releases](../releases/README.md) page for the changelog.
 
-Since the `main` branch is a tip version, if you wish to use pREST in production, download the latest stable release tag — [v2.8.1](https://github.com/prest/prest/releases/tag/v2.8.1) for v2, or [v1.5.5](https://github.com/prest/prest/releases/tag/v1.5.5) for v1. All the branches will be protected via GitHub, all the PRs to every branch must be reviewed by two maintainers and must pass the automatic tests.
+Since the `main` branch is a tip version, if you wish to use pREST in production, download the latest stable release tag — [v2.8.2](https://github.com/prest/prest/releases/tag/v2.8.2) for v2, or [v1.5.5](https://github.com/prest/prest/releases/tag/v1.5.5) for v1. All the branches will be protected via GitHub, all the PRs to every branch must be reviewed by two maintainers and must pass the automatic tests.

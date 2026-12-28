@@ -27,7 +27,7 @@ With a Postgres `[[databases]]` alias that differs from the physical database na
 {% hint style="warning" %}
 **Interpolated values are screened.** A value written into the SQL text — `'{{.field1}}'` above — becomes part of the statement, so pREST rejects values carrying quotes, `--`, `::`, or (for multi-word values) a SQL keyword. Since **v2.4.2** ([#1023](https://github.com/prest/prest/pull/1023)), a rejected value **fails the request with `400`** rather than being silently replaced by an empty string.
 
-For anything user-supplied, [bind the value](#binding-values-sqlval-sqllist-ident-v242) with `{{sqlVal "field1"}}` instead — bound values skip the screen entirely and can never be parsed as SQL.
+For anything user-supplied, [bind the value](#binding-values-sqlval-sqllist-ident-v242) with `{{sqlVal "field1"}}` instead — bound values skip the screen entirely and can never be parsed as SQL. From [v2.8.2](../releases/v2.8.2.md), a value is also checked for the place it takes in the SQL; see [Where a value may appear](#where-a-value-may-appear-v282).
 {% endhint %}
 
 **To activate filesystem scripts**, set a location in `prest.toml`:
@@ -153,7 +153,7 @@ SELECT * FROM articles WHERE slug = {{sqlVal "slug"}}
 |--------|---------|---------|
 | `{{sqlVal "key"}}` | A single value | `$1` |
 | `{{sqlList "key"}}` | A repeated query parameter (`?tag=a&tag=b`) | `($1,$2)` |
-| `{{ident "key"}}` | A table or column name, which cannot be bound | `"public"."users"` |
+| `{{ident "key"}}` | A table or column name, which cannot be bound | `"public"."users"` on PostgreSQL, `` `public`.`users` `` on MySQL. See [Where a value may appear](#where-a-value-may-appear-v282) |
 
 `sqlVal` and `sqlList` also reach headers, using a `header.` prefix:
 
@@ -176,6 +176,43 @@ Prefer binding for anything user-supplied — search phrases especially. A phras
 ```
 
 This applies to anything that renders the value into SQL text — `{{.slug}}`, `{{inFormat "slug"}}`, `{{unEscape .slug}}`. `sqlVal` and `sqlList` are exempt.
+
+### Where a value may appear (v2.8.2)
+
+From [v2.8.2](../releases/v2.8.2.md), a request value that a script prints into the SQL text with `{{.name}}` must also sit where SQL takes that kind of value. The position check runs after the screen above. It decides what the value may be:
+
+| Position in the SQL | Allowed |
+| --- | --- |
+| Outside quotes | A number, `true`, `false` or `null`. `true`, `false` and `null` are refused directly after `LIMIT`, `OFFSET`, `FIRST` or `NEXT` |
+| After a table word (`FROM`, `JOIN`, `UPDATE`, `INTO`) | Also a bare table name |
+| After `ORDER BY`, `GROUP BY` or `PARTITION BY` | Also a bare column name, optionally followed by `asc`, `desc`, `nulls first` or `nulls last` |
+| Inside `'...'` or `"..."` | Text, unless it contains the quote character |
+
+Anything else is refused.
+
+A bare name cannot be an SQL reserved word. `user` is reserved on PostgreSQL, but not on MySQL.
+
+Most scripts need only a small change. Print a column name with `ident`:
+
+| Before (v2.8.1 and earlier) | v2.8.2 |
+| --- | --- |
+| `WHERE {{.col}} = 'x'` | `WHERE {{ident "col"}} = 'x'` |
+| `SELECT {{.col}} FROM t` | `SELECT {{ident "col"}} FROM t` |
+| `DELETE FROM t USING {{.other}}` | `DELETE FROM t USING {{ident "other"}}` |
+| `FROM {{.t}}`, `ORDER BY {{.col}}` | No change |
+| `WHERE id = {{.id}}` with `id=7` | No change |
+
+**Names with `ident`.** `ident` checks the name and then quotes it. A name is one or more parts separated by dots. Each part starts with a letter or `_`, then has only letters, digits and `_`, and is at most 63 bytes. A name that does not match fails the request with 400 `could not parse script`.
+
+`ident` quotes the name with double quotes on PostgreSQL and with backticks on MySQL. On PostgreSQL the quoted name is **case-sensitive**: with `WHERE {{ident "col"}} = 'n1'`, the request `col=name` matches the column `name`, but `col=NAME` fails with 400 `could not execute sql`.
+
+**Values.** For a value, use `{{sqlVal "id"}}`. It sends the value as a query parameter, so the value never becomes part of the SQL text, and no screen or position check is needed.
+
+**Errors.** A value in a refused position fails the request with 400 `could not parse script <folder>/<script>, check your prest logs`. The response does not name the value. Read the `prestd` log for this line:
+
+```
+script value refused in this position: outside quotes only a number, true, false or null is accepted; print a column or table name with the ident template helper, or bind the value with sqlVal
+```
 
 ### Template functions
 
@@ -223,7 +260,12 @@ name IN ({{ range $index,$part := split 'test1,test2,test3' `,` }}{{if gt $index
 
 #### limitOffset
 
-Assemble `limit offset()` string with validation for non-allowed characters _parameters must be integer values_
+Assemble a `LIMIT ... OFFSET ...` clause from a page number and a page size. Both arguments must be whole numbers. From [v2.8.2](../releases/v2.8.2.md):
+
+- A missing argument, a value that is not a whole number (such as `_page=x`), or a page size above `http.max_rows` fails the request with 400 (`could not parse script ...`).
+- A page below 1 is treated as page 1.
+
+Before v2.8.2, a missing argument also failed, but a value that was not a number (such as `_page=x`) dropped the `LIMIT` silently, so the query returned every row.
 
 ```sql
 SELECT * FROM table {{limitOffset "1" "10"}}
@@ -232,14 +274,18 @@ SELECT * FROM table {{limitOffset "1" "10"}}
 **generating the query:**
 
 ```sql
-SELECT * FROM table LIMIT 10 OFFSET(1 - 1) * 10
+SELECT * FROM table LIMIT 10 OFFSET 0
 ```
 
-_We recommend using the default pREST variables `_page` and `_page_size`:_
+Use `defaultOrValue` for both parameters, so that a request without `_page` or `_page_size` still gets a `LIMIT`:
 
 ```sql
-{{limitOffset ._page ._page_size}}
+{{limitOffset (defaultOrValue "_page" "1") (defaultOrValue "_page_size" "10")}}
 ```
+
+Do not use `{{limitOffset ._page ._page_size}}`. A request that leaves out either parameter fails with 400, as it did before v2.8.2.
+
+A script's result is not cut at `http.max_rows`. If the script returns more rows, the request fails with 400 `result exceeds the maximum number of rows`. A table read is cut at that limit instead (see [Parameters](parameters.md#paging-v282)). Use `limitOffset` to return the rows one page at a time.
 
 #### unEscape
 
@@ -352,7 +398,8 @@ _consultations ready to use prest_
 | `400` — `invalid identifier in path` | The database, folder, or script name contains characters outside the allow-list, including `.` — so `get_all.read` cannot be requested directly. |
 | `400` — `invalid script path: <folder>/<script>` | The resolved `.sql` file lies outside the queries directory. Since **v2.4.2** ([#1023](https://github.com/prest/prest/pull/1023)), `..` segments and symlinks escaping the tree are rejected both lexically and after symlink resolution. |
 | `400` — `could not load script <folder>/<script>, check your prest logs` | The script does not exist or cannot be read, or the registry query failed. From **v2.8.0** the cause is logged rather than returned; before, the response showed the server's absolute queries path ([GHSA-xj6f-2f2c-c73g](https://github.com/prest/prest/security/advisories/GHSA-xj6f-2f2c-c73g)). |
-| `400` — `could not parse script <folder>/<script>, check your prest logs` | A template parse or render error. Since **v2.4.2** the detail is logged rather than returned, so read the `prestd` logs. |
+| `400` — `could not parse script <folder>/<script>, check your prest logs` | A template parse or render error. Since **v2.4.2** the detail is logged rather than returned, so read the `prestd` logs. From **v2.8.2** this also covers a value in a refused position (log line `script value refused in this position`), an invalid `ident` name, and a bad `limitOffset` argument. See [Where a value may appear](#where-a-value-may-appear-v282). |
+| `400` — `result exceeds the maximum number of rows` | From **v2.8.2**: the script's result is above `http.max_rows`. Page it with `limitOffset`, or raise `http.max_rows`. |
 | Empty value where a header was expected | The header is a [credential header](#credential-headers-v242) and is withheld from templates. |
 
 {% hint style="info" %}

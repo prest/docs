@@ -18,6 +18,11 @@ From v2.5.0 every `PREST_PG_<KEY>` connection variable can also be set as `PREST
 | `PREST_HTTP_PORT` **or** `PORT`      | `3000`           | `PORT` is for cloud factor, _when declared this variable overwrittes_ `PREST_HTTP_PORT`                                                  |
 | `PREST_HTTP_ALLOWED_HOSTS`           |                  | v2.6.0: comma-separated host names pREST answers; any other `Host` header gets **400**. Unset serves every host. See [Allowed hosts](#allowed-hosts) |
 | `PREST_HTTP_REQUEST_ID_HEADER`       |                  | v2.6.0: response and request header that carries a request ID, such as `X-Request-Id`. Unset adds no request ID. See [Request IDs](#request-ids) |
+| `PREST_HTTP_MAX_ROWS`                | `10000`          | v2.8.2: most rows one read returns and the largest `_page_size`. See [HTTP limits](#http-limits-v282)                                     |
+| `PREST_HTTP_MAX_BODY_BYTES`          | `10485760`       | v2.8.2: largest request body, 10 MiB. See [HTTP limits](#http-limits-v282)                                                              |
+| `PREST_HTTP_MAX_INFLIGHT_BODY_BYTES` | `536870912`      | v2.8.2: memory for all request bodies at once, 512 MiB. See [HTTP limits](#http-limits-v282)                                            |
+| `PREST_HTTP_READ_TIMEOUT`            | `60`             | v2.8.2: seconds to receive a whole request. See [HTTP limits](#http-limits-v282)                                                        |
+| `PREST_HTTP_MAX_BATCH_RECORDS`       | `10000`          | v2.8.2: records in one batch insert. See [HTTP limits](#http-limits-v282)                                                               |
 | `PREST_HTTPS_MODE`                   | `false`          | `true` serves HTTPS on the HTTP host and port instead of plain HTTP. See [Serving over HTTPS](../deployment/serving-over-https.md)        |
 | `PREST_HTTPS_CERT`                   | `/etc/certs/cert.crt` | PEM certificate (full chain) for HTTPS                                                                                              |
 | `PREST_HTTPS_KEY`                    | `/etc/certs/cert.key` | PEM private key for HTTPS                                                                                                           |
@@ -35,11 +40,15 @@ From v2.5.0 every `PREST_PG_<KEY>` connection variable can also be set as `PREST
 | `PREST_GUARD_WHITELIST`              |                  | v2.7.0: comma-separated allowlist; when set, every other client gets 403. See [IP allow and block lists](request-security.md#ip-allow-and-block-lists) |
 | `PREST_GUARD_EXCLUDE_PATHS`          |                  | v2.7.0: comma-separated paths, with everything below them, that skip every guard check |
 | `PREST_GUARD_TRUSTED_PROXIES`        |                  | v2.7.0: comma-separated proxy IPs or CIDR ranges whose `X-Forwarded-For` names the client. See [Clients behind a proxy](request-security.md#clients-behind-a-proxy) |
-| `PREST_GUARD_AUTO_BAN`               | `false`          | v2.7.0: ban a client for an hour after 10 attack payloads of the same kind. See [Auto-ban](request-security.md#auto-ban) |
+| `PREST_GUARD_AUTO_BAN`               | `false`          | v2.7.0: ban a client for an hour after 10 attack detections of any kind. See [Auto-ban](request-security.md#auto-ban) |
 | `PREST_GUARD_BLOCK_CLOUD_PROVIDERS`  |                  | v2.7.0: comma-separated providers whose ranges are refused: `AWS`, `GCP`, `Azure`, `DigitalOcean`, `Linode`, `Vultr` |
-| `PREST_GUARD_REDIS_URL`              |                  | v2.7.0: Redis URL that shares rate-limit and ban state across instances. See [Several instances](request-security.md#several-instances) |
-| `PREST_GUARD_REDIS_PREFIX`           | `prest_guard`    | v2.7.0: prefix of the guard's Redis keys |
-| `PREST_GUARD_REDIS_FAIL_OPEN`        | `true`           | v2.7.0: keep serving on per-instance state when Redis does not answer; `false` answers 500 instead |
+| `PREST_GUARD_REDIS_URL`              |                  | v2.7.0: older name of `PREST_GUARD_CACHE_URL`, still accepted |
+| `PREST_GUARD_REDIS_PREFIX`           | `prest_guard`    | v2.7.0: older name of `PREST_GUARD_CACHE_PREFIX`, still accepted |
+| `PREST_GUARD_REDIS_FAIL_OPEN`        | `true`           | v2.7.0: older name of `PREST_GUARD_CACHE_FAIL_OPEN`, still accepted |
+| `PREST_GUARD_CACHE_URL`              |                  | v2.8.2: Redis URL that shares rate-limit and ban state across instances; empty keeps it in memory. See [Several instances](request-security.md#several-instances) |
+| `PREST_GUARD_CACHE_PREFIX`           | `prest_guard`    | v2.8.2: prefix of the guard's Redis keys |
+| `PREST_GUARD_CACHE_FAIL_OPEN`        | `true`           | v2.8.2: keep serving on per-instance state when Redis does not answer; `false` answers 503 instead |
+| `PREST_GUARD_EXCLUDED_RULES`         |                  | v2.8.2: comma-separated OWASP Core Rule Set rule IDs to turn off. See [Payload inspection](request-security.md#payload-inspection) |
 | `PREST_PG_HOST`                      | `127.0.0.1`      | host used to connect                                                                                                                     |
 | `PREST_PG_USER`                      | `postgres`       | user used to connect                                                                                                                     |
 | `PREST_PG_PASS`                      | `postgres`       | password used to connect                                                                                                                 |
@@ -62,6 +71,8 @@ From v2.5.0 every `PREST_PG_<KEY>` connection variable can also be set as `PREST
 | `PREST_CACHE_TIME`                   | 10               | TTL in minute (time to live)                                                                                                             |
 | `PREST_CACHE_STORAGEPATH`            | ./               | path where the cache file will be created                                                                                                |
 | `PREST_CACHE_SUFIXFILE`              | .cache.prestd.db | suffix of the name of the file that is created                                                                                           |
+| `PREST_CACHE_MAXENTRIES`             | `10000`          | v2.8.2: most live entries in the cache file. See [Response cache](cache.md#one-cache-file-v282)                                       |
+| `PREST_CACHE_MAXBYTES`               | `67108864`       | v2.8.2: most bytes of live entries, 64 MiB. See [Response cache](cache.md#one-cache-file-v282)                                        |
 | `PREST_JWT_DEFAULT`                  | `false`          | v2+: enable default JWT middleware on all routes (except whitelist)                                                                        |
 | `PREST_STUDIO_ENABLED`               | `true`           | v2.2.0+: serve embedded pREST Studio at `/_studio/` (set `false` to disable; returns 404)                                                  |
 | `PREST_JWT_KEY`                      |                  | HMAC secret. v2.4.2+ requires ≥32 bytes for HS256, ≥48 for HS384, ≥64 for HS512. With `auth.enabled = true`, v2.8.0+ refuses to start without a valid key |
@@ -109,6 +120,11 @@ migrations = "./migrations"
 port = 3000
 # allowed_hosts = ["api.example.com", ".example.org"]   # v2.6.0; see Allowed hosts
 # request_id_header = "X-Request-Id"   # v2.6.0; see Request IDs
+# max_rows = 10000   # v2.8.2; see HTTP limits
+# max_body_bytes = 10485760   # v2.8.2; see HTTP limits
+# max_inflight_body_bytes = 536870912   # v2.8.2; see HTTP limits
+# read_timeout = 60   # v2.8.2; seconds; see HTTP limits
+# max_batch_records = 10000   # v2.8.2; see HTTP limits
 
 # Serve pREST itself over HTTPS (see deployment/serving-over-https.md).
 # Unrelated to [pg.ssl] below, which is the database connection.
@@ -163,6 +179,14 @@ mode = "disable"
 cert = "./PATH"
 key = "./PATH"
 rootcert = "./PATH"
+
+# [cache]   # response cache; see Response cache (cache.md)
+# enabled = false
+# time = 10   # minutes
+# storagepath = "./"
+# sufixfile = ".cache.prestd.db"
+# maxentries = 10000   # v2.8.2; a new key is refused at the cap
+# maxbytes = 67108864   # v2.8.2; 64 MiB
 
 [expose]
 enabled = false
@@ -518,6 +542,8 @@ In v2.7.0 the [response cache](cache.md) keys responses by URL and user only, so
 
 Each statement costs a `BEGIN`, a `set_config` and a `COMMIT` more, and is prepared in its transaction instead of being reused from the `pg.cache` statement cache. That is why the key is opt-in.
 
+`pg.cache` (default `true`) turns on the prepared-statement cache for each database connection. Its limits are fixed in v2.8.2: 512 statements, SQL up to 4 KiB each, 512 KiB in total, and idle statements closed after 60 s. A statement in a request with a body is not cached. Set `pg.cache = false` to turn the cache off.
+
 ### Debug Mode
 
 Set environment variable `PREST_DEBUG` or `debug=true` in `prest.toml`.
@@ -553,7 +579,7 @@ Set the `PREST_LOG_LEVEL` environment variable to control verbosity:
 
 ### Custom queries storage
 
-Filesystem scripts under `PREST_QUERIES_LOCATION` / `[queries] location` are the default. In **v2.2.0+**, database-backed storage and the `/_QUERIES/registry` admin API are also available — see [Custom Queries](../api-reference/custom-queries.md) and [v2.2.0](../releases/v2.2.0.md). The commented sample in [`samples/prest.sample.toml`](https://github.com/prest/prest/blob/v2.8.1/samples/prest.sample.toml) lists every `[queries]` key.
+Filesystem scripts under `PREST_QUERIES_LOCATION` / `[queries] location` are the default. In **v2.2.0+**, database-backed storage and the `/_QUERIES/registry` admin API are also available — see [Custom Queries](../api-reference/custom-queries.md) and [v2.2.0](../releases/v2.2.0.md). The commented sample in [`samples/prest.sample.toml`](https://github.com/prest/prest/blob/v2.8.2/samples/prest.sample.toml) lists every `[queries]` key.
 
 ### pREST Studio
 
@@ -584,6 +610,7 @@ Since **v2.0.0** ([#974](https://github.com/prest/prest/pull/974)), pREST does n
 | Invalid `pg.timezone` or `?timezone=` (v2.6.0+) | Ignored with a warning; the server default zone is used — see [Session time zone](#session-time-zone) |
 | `http.allowed_hosts` with entries but no host name in them (v2.6.0+) | Error log; every request gets 400 instead of the check being turned off — see [Allowed hosts](#allowed-hosts) |
 | Invalid `http.request_id_header` (v2.6.0+) | Ignored with a warning; request IDs stay off — see [Request IDs](#request-ids) |
+| Invalid `http.max_rows` (v2.8.2+) | Warning; `10000` is used — see [HTTP limits](#http-limits-v282) |
 | Invalid `pg.request_settings` (v2.7.0+) | Ignored with a warning; request settings stay off — see [Request settings in SQL](#request-settings-in-sql) |
 | Invalid `[guard]` value (v2.7.0+), including an integer that does not fit an `int`; for a boolean or number, even with the guard off | Error log; every request gets 500 instead of the guard being turned off — see [Request security](request-security.md#invalid-configuration) |
 
@@ -685,6 +712,60 @@ A value that does not qualify is replaced, never rejected.
 - When CORS is on, pREST lists the header in `Access-Control-Expose-Headers`, so browser scripts can read it. A browser that sends its own ID still needs the header in `cors.allowheaders`. See [CORS Support](cors-support.md).
 - Handlers get the ID in the request header. Plugins read it with `middlewares.RequestIDFromContext(r.Context())`, which returns `""` when request IDs are off.
 - A client chooses its own ID, so request IDs are neither authenticated nor guaranteed unique.
+
+### HTTP limits (v2.8.2)
+
+From [v2.8.2](../releases/v2.8.2.md), pREST caps how many rows one read returns and how much request data the server holds at once. Before v2.8.2, request bodies had no size limit, requests had no read timeout, and table reads had no row cap.
+
+Each key is set in `[http]`. Its environment variable overrides the file.
+
+| Key | Env var | Default | What it limits | What the client gets when the limit is hit |
+| --- | --- | --- | --- | --- |
+| `max_rows` | `PREST_HTTP_MAX_ROWS` | `10000` | Rows one read returns, and the largest `_page_size` | A table read stops at `max_rows` with no marker. A `_page_size` above it gets 400 `could not perform PaginateIfPossible: invalid page size`. A `_QUERIES` result above it gets 400 `result exceeds the maximum number of rows` |
+| `max_body_bytes` | `PREST_HTTP_MAX_BODY_BYTES` | `10485760` (10 MiB) | Size of one request body | 413 `request body exceeds the limit of 10485760 bytes`. A chunked body gets the same answer |
+| `max_inflight_body_bytes` | `PREST_HTTP_MAX_INFLIGHT_BODY_BYTES` | `536870912` (512 MiB) | Memory held by all request bodies at once | The request waits up to 1 s, then gets 503 `server is busy, retry later` with `Retry-After: 1` |
+| `max_batch_records` | `PREST_HTTP_MAX_BATCH_RECORDS` | `10000` | Records in one batch insert | 413 `batch exceeds the limit of 10000 records` |
+| `read_timeout` | `PREST_HTTP_READ_TIMEOUT` | `60` (seconds) | Time to receive a whole request | 408 `request body read timed out` |
+
+Errors from these limits are JSON, for example `{"error": "request body exceeds the limit of 10485760 bytes"}`.
+
+#### Invalid values
+
+| Value | Result |
+| --- | --- |
+| `max_body_bytes`, `max_inflight_body_bytes`, `read_timeout` or `max_batch_records` is not a whole number above 0 (for example `read_timeout = 0` or `max_body_bytes = abc`) | `prestd` stops at startup with `invalid http limit` |
+| `max_inflight_body_bytes` is below `max_body_bytes` | `prestd` stops at startup with `invalid http limit` |
+| `max_rows` is 0, negative or not a number (for example `-1`) | Warning in the log; `10000` is used. Unset or empty uses `10000` without a warning |
+
+`max_inflight_body_bytes` must be at least `max_body_bytes`. There is no unlimited value for `max_rows`.
+
+#### Raise a limit
+
+Set the key in `[http]` in `prest.toml`, or set its env var, then restart `prestd`:
+
+```toml
+[http]
+max_rows = 50000
+max_body_bytes = 20971520               # 20 MiB
+max_inflight_body_bytes = 1073741824    # keep at least max_body_bytes
+```
+
+Raise a limit only when a client needs it. A higher limit lets one request use more memory. Size `max_inflight_body_bytes` for the most uploads you expect at the same time.
+
+#### Renderers with a request body
+
+A request with a body and a non-JSON `_renderer` (`xml`, `msgpack`, `csv`, `rows` or `columns`) holds 8 MiB of the in-flight budget until its response is rendered. A budget below 8 MiB refuses such requests with 413. If the JSON response to be rendered is larger than 1 KiB, pREST sends JSON instead, with `Content-Type: application/json` and the header `Prest-Renderer-Fallback: json`. A request with no body, such as a GET, keeps its renderer.
+
+#### Login body (`/auth`)
+
+With `auth.type = "body"`, the login body is capped at 64 KiB (65536 bytes). A longer body gets 413 `login body exceeds 65536 bytes`.
+
+#### `read_timeout` and `timeout`
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `http.read_timeout` (v2.8.2) | 60 s | Time to receive a whole request. It also limits each write of a response to a request with a body |
+| `http.timeout` | 60 s | Time one request may run inside pREST |
 
 ### Request security
 

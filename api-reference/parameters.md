@@ -8,8 +8,8 @@ HTTP method `GET`
 
 | query string                             | Description                                                                                                                                                                                |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `_page={set page number}`                | the api return is paged, this parameter sets which page you want                                                                                                                           |
-| `_page_size={number to return by pages}` | delimits the number of records per page, default `10`. Every time you specify a page size, you must include the page you are accessing.                                                    |
+| `_page={set page number}`                | the api return is paged, this parameter sets which page you want. Page 1 is the first page. Invalid or repeated values get 400 (see [Paging](#paging-v282))                                                                                                                           |
+| `_page_size={number to return by pages}` | rows per page. With `_page`, the default is `10`. From [v2.8.2](../releases/v2.8.2.md) it also works without `_page`, and then returns that many rows from the start. `0` returns `[]`. Above `http.max_rows` (default `10000`) gets 400. Before v2.8.2, `_page_size` without `_page` was ignored.                                                    |
 | `?_select={field name 1},{field name 2}` | Limit fields list on result. Comma-separated field names are whitespace-trimmed (`id, name` is equivalent to `id,name`). Values are validated — see [`_select` field validation](#_select-field-validation-v230). |
 | `?_count={field name}`                   | Count per field - `*` representation all fields                                                                                                                                            |
 | `?_count_first=true`                     | Query string `_count` returns a list, passing this parameter will return the first record as a non-list object, **by default** this parameter is set to `false` (_return list non-object_) |
@@ -19,6 +19,25 @@ HTTP method `GET`
 | `?_groupby={FIELD}`                      | `GROUP BY` in sql query, The grouper is more complicated, a topic has been created to describe how to use                                                                                  |
 | `?{FIELD NAME}={VALUE}`                  | Filter by field, you can set as many query parameters as needed                                                                                                                            |
 | `?_or={CONDITION}\|\|{CONDITION}`        | OR clause filtering — combine alternatives with `\|\|`. See [OR clause filtering](#or-clause-filtering) below. |
+
+#### Paging (v2.8.2)
+
+From [v2.8.2](../releases/v2.8.2.md), every table read has a row limit, `http.max_rows` (default `10000`). Before v2.8.2, a read without `_page` returned every row.
+
+| Request | Result |
+| --- | --- |
+| No `_page` and no `_page_size` | Up to `max_rows` rows. No marker says that more rows exist |
+| `_page_size=5` | 5 rows |
+| `_page=1` | 10 rows |
+| `_page_size=0` | `[]` |
+| `_page_size=10001` (above `max_rows`) | 400 `could not perform PaginateIfPossible: invalid page size` |
+| `_page=x`, or `_page` given twice | 400 `could not perform PaginateIfPossible: invalid page` |
+
+A plain read stops at `max_rows` and does not say that it did. A client that needs every row must page through the table with `_page` and `_page_size`, sorted by a unique column (such as `_order=id`), and stop when a page has fewer rows than `_page_size`. Raise `http.max_rows` if one response must hold more rows (see [HTTP limits](../get-started/configuring-prest.md#http-limits-v282)).
+
+`_count` is not capped. `?_count=*` returns the full count, even above `max_rows`.
+
+A [custom query](custom-queries.md) whose result is above `max_rows` gets 400 `result exceeds the maximum number of rows`. It is not cut.
 
 #### Functions support
 

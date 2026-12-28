@@ -19,7 +19,18 @@ restrict = true  # can access only the tables listed below
 
 `restrict = true`: you need to configure the permissions of all tables.
 
-The same rules apply to `/show/{database}/{schema}/{table}` and the catalog routes from v2.5.2: with `restrict = true`, a table not granted `read` is **401** there as it is on CRUD ([GHSA-fhf5-m388-4w4p](https://github.com/prest/prest/security/advisories/GHSA-fhf5-m388-4w4p)).
+The same rules apply to `/show/{database}/{schema}/{table}` from v2.5.2: with `restrict = true`, a table not granted `read` is **401** there as it is on CRUD ([GHSA-fhf5-m388-4w4p](https://github.com/prest/prest/security/advisories/GHSA-fhf5-m388-4w4p)).
+
+From [v2.8.2](../releases/v2.8.2.md), the other catalog routes list only what the caller may read. Before, they listed every table and schema. With `restrict = true`:
+
+| Route | Response |
+| --- | --- |
+| `/tables`, `/{database}/{schema}` | **200**, listing only the tables the caller may read |
+| `/schemas` | **200**, listing only the schemas that have at least one readable table |
+| `/databases` | **200**, not filtered by table permissions |
+| `/show/{database}/{schema}/{table}` | **200** with the permitted columns, or **401** `authorization required` for a table not granted `read` |
+
+See [Security fixes in v2.8.2](../releases/v2.8.2.md#security-fixes) for the advisory.
 
 ## Ignore table
 
@@ -418,6 +429,10 @@ restrict = true  # can access only the tables listed below
 | `DELETE`, `PUT`, or `PATCH` with no filter (v2.5.3) | **400** `{"error":"refusing DELETE without a WHERE condition: add a filter query parameter"}` |
 | `_join` target with three or more parts (v2.8.0) | **400** `invalid join target`, or **403** `table "<name>" is not readable` when the ACL or MySQL refuses it first |
 | Same table joined twice, or joined to itself | **400** `table "<name>" is joined more than once: invalid join clause` |
+
+### `/show` column defaults (v2.8.2)
+
+From [v2.8.2](../releases/v2.8.2.md), `/show` redacts column defaults that are not literals or known keywords and functions. A default such as `now()` is kept. A default such as `nextval(...)` or `md5(...)` comes back as `"redacted"`. A column with no default shows `null`.
 
 ## Related
 

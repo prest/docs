@@ -227,7 +227,7 @@ Read rows from a table using a generic tool name.
 | `columns` | No | Project specific columns; omit to select all permitted columns |
 | `filters` | No | Column-aware equality filters (see below) |
 | `order_by` | No | Sort fields — use `field` for ascending, `-field` for descending |
-| `limit` | No | Row limit (1–100); defaults to **100** when omitted or out of range |
+| `limit` | No | Row limit (1 to the row cap); defaults to the row cap when omitted or out of range. The cap is **100**, or `http.max_rows` if that is lower ([v2.8.2](../releases/v2.8.2.md)) |
 | `offset` | No | Row offset; defaults to **0** |
 
 **Returns:**
@@ -264,7 +264,7 @@ The generated `inputSchema` exposes:
 - allowed `columns` (enum of permitted column names)
 - allowed `order_by` values (`field` and `-field` for each column)
 - column-aware `filters` with types matching each column's data type
-- `limit` (integer, 1–100) and `offset` (integer, minimum 0)
+- `limit` (integer, 1 to the row cap) and `offset` (integer, minimum 0)
 
 In multi-database mode, tools are generated for every registered alias. Tables the caller cannot read are omitted from the tool list.
 
@@ -298,14 +298,14 @@ Content-Type: application/json
   "id": 1,
   "result": {
     "protocolVersion": "2025-06-18",
-    "serverInfo": { "name": "prest", "version": "2.8.1" },
+    "serverInfo": { "name": "prest", "version": "2.8.2" },
     "capabilities": { "tools": { "listChanged": false } },
     "instructions": "Read-only tools are exposed through pREST auth and ACL."
   }
 }
 ```
 
-From v2.6.0, `serverInfo.version` is the build's version string, not `"0.1"`. Release images and archives report the version that goreleaser injects at build time, shown in the example as `2.8.1`. A binary built with no version injected and no module version reports `devel`. Before v2.6.0 the result had no `protocolVersion`. See [Protocol version](#protocol-version).
+From v2.6.0, `serverInfo.version` is the build's version string, not `"0.1"`. Release images and archives report the version that goreleaser injects at build time, shown in the example as `2.8.2`. A binary built with no version injected and no module version reports `devel`. Before v2.6.0 the result had no `protocolVersion`. See [Protocol version](#protocol-version).
 
 ### List tools
 
@@ -416,7 +416,7 @@ MCP tools use **database aliases** — the same identifiers used in REST URLs (`
 | Rule | Detail |
 |------|--------|
 | Read-only | No insert, update, delete, or DDL tools in v2.1.0 |
-| Row cap | Maximum **100** rows per select (`limit` defaults to 100) |
+| Row cap | Maximum **100** rows per select, or `http.max_rows` if that is lower (From [v2.8.2](../releases/v2.8.2.md)). `limit` defaults to the same cap |
 | Identifier validation | Database, schema, table, column, and filter names are validated |
 | Unsupported tools | Return `400 Bad Request` with `unsupported tool` |
 | Catalog discovery (v2.4.1+) | `[expose]` applies to `/_mcp`, not just the REST listing routes — see below |
@@ -473,7 +473,7 @@ The REST routes return **401** for the same message — same rule, different sur
 | Permission error on select | Caller lacks read access to the table or specific columns — see [Permissions](permissions.md) |
 | `invalid identifier in path` | Schema or table name failed identifier validation |
 
-For integration test examples, see [`integration/suites/controllers/mcp_test.go`](https://github.com/prest/prest/blob/v2.8.1/integration/suites/controllers/mcp_test.go) in the prest repository.
+For integration test examples, see [`integration/suites/controllers/mcp_test.go`](https://github.com/prest/prest/blob/v2.8.2/integration/suites/controllers/mcp_test.go) in the prest repository.
 
 ---
 

@@ -6,7 +6,7 @@ description: >-
 
 # Changes since v2.7.0 (in v2.8.0)
 
-**Tagged as [v2.8.0](v2.8.0.md).** The commits below were merged after [v2.7.0](v2.7.0.md) and ship in that tag. Its images and binaries were not published; install [v2.8.1](v2.8.1.md), which adds one commit: `d483697` ([#1171](https://github.com/prest/prest/pull/1171)) drops the 32-bit release targets. Compare: [v2.7.0...v2.8.0](https://github.com/prest/prest/compare/v2.7.0...v2.8.0).
+**Tagged as [v2.8.0](v2.8.0.md).** The commits below were merged after [v2.7.0](v2.7.0.md) and ship in that tag. Its images and binaries were not published; install [v2.8.2](v2.8.2.md), which includes it and also drops the 32-bit release targets (`d483697`, [#1171](https://github.com/prest/prest/pull/1171)). Compare: [v2.7.0...v2.8.0](https://github.com/prest/prest/compare/v2.7.0...v2.8.0).
 
 Most of these commits are security fixes. Severities are in the [v2.8.0 release notes](v2.8.0.md#security-fixes).
 

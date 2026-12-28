@@ -115,6 +115,8 @@ Is native feature of PostgreSQL since version 8.3, read more [here](https://www.
 ?FIELD:tsquery=VALUE
 ```
 
+From [v2.8.2](../releases/v2.8.2.md), the column name is quoted as an identifier before it is used, so it is **case-sensitive** on PostgreSQL. Use the column's exact name: `?Title:tsquery=fat` matches a column named `Title`, but not `title`. A name that is not a valid identifier is an error. On MySQL, `:tsquery` is not supported.
+
 **Set language**
 
 You can specify the language you want to tokenize in, for example: **portuguese**

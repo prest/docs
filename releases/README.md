@@ -1,8 +1,22 @@
 # Releases
 
-**Latest v2 release:** [v2.8.1](v2.8.1.md) (19 Dec 2026) — security release, recommended for every deployment. It publishes the binaries and Docker images for the [v2.8.0](v2.8.0.md) fixes, and also includes [v2.7.0](v2.7.0.md).
+**Latest v2 release:** [v2.8.2](v2.8.2.md) (28 Dec 2026) — security release, recommended for every deployment.
 
 For v1, see [v1.5.5](https://github.com/prest/prest/releases/tag/v1.5.5), the last v1 release.
+
+## v2.8.2 highlights
+
+| Area | Change |
+|------|--------|
+| Security | `_QUERIES` scripts refuse unquoted values that are not a number, `true`, `false` or `null`, except table names and sort or group keys. This closes an SQL injection — high ([GHSA-f6w5-5f9x-7hc9](https://github.com/prest/prest/security/advisories/GHSA-f6w5-5f9x-7hc9)) |
+| Catalog | With `restrict = true`, listings show only readable tables; `/show` redacts column defaults that are expressions ([GHSA-c469-hr2j-9pf8](https://github.com/prest/prest/security/advisories/GHSA-c469-hr2j-9pf8)) |
+| Limits | New `[http]` defaults: 10,000 rows per read, 10 MiB per body, 512 MiB of bodies at once, 10,000 records per batch, 60 s to receive a request ([GHSA-56r6-gcvm-c3x3](https://github.com/prest/prest/security/advisories/GHSA-56r6-gcvm-c3x3), [GHSA-w8rp-6jqc-7q2x](https://github.com/prest/prest/security/advisories/GHSA-w8rp-6jqc-7q2x)) |
+| Cache | One file for the response cache, with a maximum size ([GHSA-g875-xc5v-m49r](https://github.com/prest/prest/security/advisories/GHSA-g875-xc5v-m49r)); the prepared-statement cache is bounded ([GHSA-6gjg-5756-6cm7](https://github.com/prest/prest/security/advisories/GHSA-6gjg-5756-6cm7)) |
+| Guard | `[guard]` runs on Coraza with the OWASP Core Rule Set ([#1172](https://github.com/prest/prest/pull/1172), [#1173](https://github.com/prest/prest/pull/1173)) |
+| MySQL | An insert with a JSON boolean in a string key returns the inserted row ([#1186](https://github.com/prest/prest/pull/1186)) |
+| Go packages | Helpers moved out of `adapters/` ([#1175](https://github.com/prest/prest/pull/1175)); large integers stay exact when scanned into typed fields ([#1157](https://github.com/prest/prest/pull/1157)) |
+
+See [v2.8.2 release notes](v2.8.2.md). Before upgrading, read [Upgrading from v2.8.1](v2.8.2.md#upgrading-from-v281).
 
 ## v2.8.1 highlights
 
@@ -15,7 +29,7 @@ See [v2.8.1 release notes](v2.8.1.md). Before upgrading from v2.7.0 or earlier, 
 
 ## v2.8.0 highlights
 
-Tagged, with no binaries or images: install [v2.8.1](v2.8.1.md).
+Tagged, with no binaries or images: install [v2.8.2](v2.8.2.md).
 
 | Area | Change |
 |------|--------|

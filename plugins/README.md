@@ -36,6 +36,8 @@ Go's `plugin.Open` only accepts a `.so` built the same way as the `prestd` binar
 
 Anything else fails at load time with `plugin was built with a different version of package ...`.
 
+After you upgrade prestd to v2.8.2, rebuild every plugin. The server's module versions changed in v2.8.2 (`go.mod`). If a plugin imports a type that moved out of `adapters/` in v2.8.2, change the import to the new package. See [Package moves in v2.8.2](../get-prest/development-guide.md#package-moves-in-v282).
+
 `etc/plugin/go-build.sh` in the server repo builds everything under `./lib/src` with those flags (`-buildmode=plugin -trimpath -ldflags "-s -w"`, plus `-mod=vendor` when `./vendor` exists — otherwise it warns):
 
 | Source | Output | Kind |
@@ -55,7 +57,7 @@ The `prest/prest:<tag>` and `prest/prest:v2` images are based on the official Go
 ```yaml
 services:
   prest:
-    image: prest/prest:v2.8.1
+    image: prest/prest:v2.8.2
     volumes:
       - ./lib/src:/app/lib/src
 ```

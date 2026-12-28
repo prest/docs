@@ -45,19 +45,23 @@ Full matrix and labels: [Databases](databases/README.md). Phases: [Database road
 
 ## Latest release
 
-**[v2.8.1](releases/v2.8.1.md)** (19 Dec 2026) is a security release. It publishes the binaries and Docker images for the [v2.8.0](releases/v2.8.0.md) fixes, which close 15 advisories, one of them critical: an SQL injection in `:tsquery` filters, auth that switched itself off on a bad `jwt.key`, several ways around the table and field ACLs, and more. It also includes [v2.7.0](releases/v2.7.0.md): the opt-in `[guard]` request security middleware, a `csv` renderer, `pg.request_settings` and MCP `ping`.
+**[v2.8.2](releases/v2.8.2.md)** (28 Dec 2026) is a security release. It closes six advisories, among them an SQL injection in `_QUERIES` scripts, and adds default limits for rows, request bodies and the response cache. The opt-in `[guard]` middleware now uses the OWASP Core Rule Set.
 
-- Docker: `prest/prest:v2.8.1`
-- Go: `go install github.com/prest/prest/v2/cmd/prestd@v2.8.1`
-- Binaries: [v2.8.1 assets](https://github.com/prest/prest/releases/tag/v2.8.1)
+- Docker: `prest/prest:v2.8.2`
+- Go: `go install github.com/prest/prest/v2/cmd/prestd@v2.8.2`
+- Binaries: [v2.8.2 assets](https://github.com/prest/prest/releases/tag/v2.8.2)
 - Studio: [pREST Studio](get-started/prest-studio.md)
 
 {% hint style="danger" %}
-**Upgrade from v2.7.0 or earlier now.** Some requests and configurations that used to pass are refused: with `auth.enabled = true`, `prestd` does not start without a long enough `jwt.key`, and with `restrict = true`, write filters and joins need read access to every column they use. See [v2.8.0 — Upgrading](releases/v2.8.0.md#upgrading-from-v270).
+**Upgrade from v2.8.1 or earlier now.** A table read returns at most 10,000 rows by default, and a `_QUERIES` script that prints a column name needs the `ident` helper. See [v2.8.2 — Upgrading](releases/v2.8.2.md#upgrading-from-v281).
 {% endhint %}
 
 {% hint style="danger" %}
-**Upgrade from v2.5.2 or earlier now.** v2.8.1 includes the v2.5.3 fixes too: from v2.5.3, `DELETE`, `PUT`, and `PATCH` with no filter return 400, and with `restrict = true` a write or filter on a column outside `fields` is refused. See [v2.5.3 — Upgrading](releases/v2.5.3.md#upgrading-from-v252).
+**Coming from v2.7.0 or earlier?** Some requests and configurations that used to pass are refused: with `auth.enabled = true`, `prestd` does not start without a long enough `jwt.key`, and with `restrict = true`, write filters and joins need read access to every column they use. See [v2.8.0 — Upgrading](releases/v2.8.0.md#upgrading-from-v270).
+{% endhint %}
+
+{% hint style="danger" %}
+**Coming from v2.5.2 or earlier?** v2.8.2 includes the v2.5.3 fixes too: from v2.5.3, `DELETE`, `PUT`, and `PATCH` with no filter return 400, and with `restrict = true` a write or filter on a column outside `fields` is refused. See [v2.5.3 — Upgrading](releases/v2.5.3.md#upgrading-from-v252).
 {% endhint %}
 
 {% hint style="danger" %}

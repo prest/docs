@@ -24,7 +24,7 @@ brew info prestd
 ```
 
 {% hint style="danger" %}
-**You need v2.8.0 or later.** On 19 Dec 2026 the core formula was at 2.7.0, which is affected by the [security issues fixed in v2.8.0](../releases/v2.8.0.md#security-fixes). If `brew upgrade prestd` still gives an older version, install [v2.8.1 from GitHub Releases](https://github.com/prest/prest/releases/tag/v2.8.1) or use [Docker](../deployment/deploying-with-docker.md) until the formula catches up.
+**You need v2.8.2 or later.** Earlier versions are affected by the [security issues fixed in v2.8.2](../releases/v2.8.2.md#security-fixes). On 28 Dec 2026 the core formula was at 2.8.2. If `brew upgrade prestd` still gives an older version, run `brew update` first, or install [v2.8.2 from GitHub Releases](https://github.com/prest/prest/releases/tag/v2.8.2) or with [Docker](../deployment/deploying-with-docker.md).
 {% endhint %}
 
 ***

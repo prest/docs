@@ -30,8 +30,8 @@ _**prestd**_ implements HTTP verbs that map to SQL data operations on the connec
 | `/tables`                           | List all tables                                           |
 | `/show/{DATABASE}/{SCHEMA}/{TABLE}` | Lists table structure: the table's fields, or only those you may read with `[access] restrict = true` (v2.8.0) |
 | `/{DATABASE}/{SCHEMA}`              | Lists table tables - find by schema                       |
-| `/{DATABASE}/{SCHEMA}/{TABLE}`      | List all rows, find by database, schema and table         |
-| `/{DATABASE}/{SCHEMA}/{VIEW}`       | List all rows, find by database, schema and view          |
+| `/{DATABASE}/{SCHEMA}/{TABLE}`      | List rows, up to `http.max_rows` (default `10000`, v2.8.2). Use `_page` and `_page_size` to get the rest. See [Parameters](parameters.md#paging-v282) |
+| `/{DATABASE}/{SCHEMA}/{VIEW}`       | List rows, up to `http.max_rows` (default `10000`, v2.8.2), find by database, schema and view |
 
 With `auth.enabled = true`, the catalog routes (`/databases`, `/schemas`, `/tables`, `/{DATABASE}/{SCHEMA}`) and `/show/...` require a bearer token and follow table ACL, like CRUD (v2.5.2). pREST's own `prest_users` and `prest_queries` tables are never served. See [Auth — Routes that require auth](auth.md#routes-that-require-auth-v252) and [Permissions — Reserved tables](../get-started/permissions.md#reserved-tables-v252).
 

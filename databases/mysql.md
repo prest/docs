@@ -82,6 +82,7 @@ From **v2.5.1** ([#1056](https://github.com/prest/prest/pull/1056)):
 
 - **MySQL 8.0.19+.** The upsert form needs the row alias added in 8.0.19. MariaDB is out of scope.
 - **No SQL `RETURNING`.** Insert is followed by `SELECT *` in the same transaction. `UPDATE`/`DELETE` without `_returning` return `{"rows_affected": n}`. With `_returning`, pREST emulates the row image inside a `REPEATABLE READ` transaction.
+- **Boolean keys (v2.8.2).** An insert whose string or binary key is a JSON boolean returns the row it inserted. Before v2.8.2 it could return a different row ([#1186](https://github.com/prest/prest/pull/1186)). pREST matches the key as `"1"` or `"0"`, as the column stores it.
 - **`Prest-Batch-Method: copy`** is a transactional multi-row `INSERT`, not `LOAD DATA`. Batch insert uses the union of keys. A missing key is SQL `DEFAULT`.
 - **No `FULL` join.** `INNER`, `LEFT`, `RIGHT`, and `CROSS` are generated.
 - **No `_join` across databases (v2.8.0).** A `_join` target qualified with another database is **403** `table "<name>" is not readable` before any SQL is built. See [Permissions](../get-started/permissions.md#mysql-_join-across-databases-v280).
@@ -93,7 +94,7 @@ From **v2.5.1** ([#1056](https://github.com/prest/prest/pull/1056)):
 - **`DATETIME` has no zone** (`YYYY-MM-DDTHH:MM:SS`). **`TIMESTAMP` is UTC** with `+00:00`. `DATE` is `YYYY-MM-DD`.
 - **`DECIMAL` / `NUMERIC` stay strings**, so `SUM` / `AVG` of an integer column is a string.
 
-Dialect matrix in the server repo: [`integration/mysql/DIFFERENCES.md`](https://github.com/prest/prest/blob/v2.8.1/integration/mysql/DIFFERENCES.md).
+Dialect matrix in the server repo: [`integration/mysql/DIFFERENCES.md`](https://github.com/prest/prest/blob/v2.8.2/integration/mysql/DIFFERENCES.md).
 
 ---
 
