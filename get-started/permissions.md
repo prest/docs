@@ -30,6 +30,8 @@ From [v2.8.2](../releases/v2.8.2.md), the other catalog routes list only what th
 | `/databases` | **200**, not filtered by table permissions |
 | `/show/{database}/{schema}/{table}` | **200** with the permitted columns, or **401** `authorization required` for a table not granted `read` |
 
+These listings also accept fewer columns in filters and `_order`, and answer **400** `unsupported listing filter` for the rest. See [Filters on catalog listings](../api-reference/parameters.md#filters-on-catalog-listings-v282).
+
 See [Security fixes in v2.8.2](../releases/v2.8.2.md#security-fixes) for the advisory.
 
 ## Ignore table

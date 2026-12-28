@@ -115,6 +115,25 @@ GET /db/public/docs?_korder=embedding:cosine:[0.1,0.2,0.3]&_page_size=5
 GET /db/public/docs?embedding:vecdist=l2:lt:[0.1,0.2,0.3]:0.5
 ```
 
+### Filters on catalog listings (v2.8.2)
+
+From [v2.8.2](../releases/v2.8.2.md), the catalog listings accept only these columns in filters, `_or` and `_order`:
+
+| Route | Columns |
+| --- | --- |
+| `/tables` | `name`, `schema`, `type`, `owner` |
+| `/{DATABASE}/{SCHEMA}` | `name`, `schema`, `database` |
+| `/schemas`, only with `[access] restrict = true` | `schema_name` |
+
+Any other column gets **400** `unsupported listing filter: <column>`, or `unsupported listing filter: _order` when it is in `_order`. On `/tables` and `/{DATABASE}/{SCHEMA}` this applies with and without `restrict`. `/databases`, and `/schemas` with `restrict = false`, still accept the columns they accepted before.
+
+```http
+GET /tables?type=view&_order=name
+GET /tables?name=$like.order%25
+```
+
+The older names for the table and its schema still work: `c.relname`, `t.tablename` and `TABLE_NAME` for `name`, and `n.nspname`, `t.schemaname` and `TABLE_SCHEMA` for `schema`. Other catalog columns do not, such as `c.relkind`, `c.oid` and `t.tableowner`. In place of `c.relkind=$eq.r`, use `type=table`.
+
 ### Operators Reference Guide
 
 The following operators are used for filtering data in queries. Each operator defines a specific matching condition that determines which records are included in the result set.
@@ -238,6 +257,12 @@ Every response is JSON unless the request sets `_renderer`. It applies to every 
 | `csv`              | v2.7.0: a header record of column names, then one record per row | `text/csv; charset=utf-8` |
 
 Any other `_renderer` value is ignored, and the response is JSON.
+
+#### Renderers on writes (v2.8.2)
+
+From [v2.8.2](../releases/v2.8.2.md), a request with a body gets JSON instead of the format in `_renderer` when the JSON response is larger than 1 KiB. This applies to `xml`, `rows`, `columns`, `msgpack` and `csv`. The response then has `Content-Type: application/json` and the header `Prest-Renderer-Fallback: json`. A large batch insert or a `PATCH` with `_returning` can reach this size.
+
+Check for that header before you parse the response of a write. `Content-Type` alone does not show the change for `rows` and `columns`, which are always `application/json`. A request without a body, such as a GET, keeps its renderer at any size. See [Renderers with a request body](../get-started/configuring-prest.md#renderers-with-a-request-body) for the memory these requests reserve.
 
 ```http
 GET /db/public/employees?_select=name,age&_renderer=xml
