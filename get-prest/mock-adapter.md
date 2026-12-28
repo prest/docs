@@ -77,22 +77,6 @@ Add one item for each adapter operation the test expects. If code calls a
 mocked operation that consumes a response and no items are queued, the mock
 fails the test with `do not have any operations to perform`.
 
-### Runnable example
-
-The repository has a runnable example test that needs no database. It queues two
-responses, one with a body and one with an error, and checks that `Scan` and `Err`
-see them in order:
-
-```shell
-go test -count=1 -run '^TestQueryExample$' -v ./adapters/mock
-```
-
-Run the command from a checkout of the pREST repository at the `v2.8.2` tag. The
-test source is at
-[`adapters/mock/query_example_test.go`](https://github.com/prest/prest/blob/v2.8.2/adapters/mock/query_example_test.go).
-It calls `mock.New(t)` and `db.QueryCtx`. Each call consumes one queued item, whatever
-the SQL says.
-
 ### Permissions
 
 `TablePermissions` reads `adapter.AccessConf`. When access
