@@ -101,10 +101,14 @@ From v2.5.0 every `PREST_PG_<KEY>` connection variable can also be set as `PREST
 | `PREST_EXPOSE_SCHEMAS`               | `true`           | when `false`, disables schema listing. See [Expose Data](#expose-data)                                                                      |
 | `PREST_EXPOSE_DATABASES`             | `true`           | when `false`, disables database listing. See [Expose Data](#expose-data)                                                                   |
 | `PREST_JSON_AGG_TYPE`                | `jsonb_agg`      | changes how pREST encodes data from the database, can be set also to `json_agg`                                                          |
-| `PREST_QUERY_GUARD_ENABLED`          | `false`          | rejects queries by execution plan. See [Query Guard](query-guard.md)                                                                     |
+| `PREST_QUERY_GUARD_ENABLED`          | `false`          | unreleased: rejects reads by execution plan. See [Query Guard](query-guard.md)                                                           |
 | `PREST_QUERY_GUARD_REJECT_SEQ_SCAN`  | `false`          | refuses plans containing a sequential scan. See [Query Guard](query-guard.md)                                                            |
+| `PREST_QUERY_GUARD_REJECT_PARALLEL_SEQ_SCAN` | `false`          | refuses parallel sequential scans. See [Query Guard](query-guard.md)                                                                     |
 | `PREST_QUERY_GUARD_MAX_COST`         | `0`              | ceiling on the estimated total cost (`0` disables). See [Query Guard](query-guard.md)                                                    |
-| `PREST_QUERY_GUARD_MAX_ROWS`         | `0`              | ceiling on the estimated row count (`0` disables). See [Query Guard](query-guard.md)                                                     |
+| `PREST_QUERY_GUARD_MAX_ROWS`         | `0`              | ceiling on the estimated returned rows (`0` disables). See [Query Guard](query-guard.md)                                                 |
+| `PREST_QUERY_GUARD_REQUIRE_INDEX_USAGE` | `false`          | plan must contain at least one index scan. See [Query Guard](query-guard.md)                                                             |
+| `PREST_QUERY_GUARD_MAX_JOINS`        | `0`              | ceiling on join nodes in the plan (`0` disables). See [Query Guard](query-guard.md)                                                      |
+| `PREST_QUERY_GUARD_ALLOW_TABLES`     | empty            | comma-separated relations exempt from the scan rules. See [Query Guard](query-guard.md#allow_tables)                                     |
 
 ### TOML
 
@@ -598,7 +602,7 @@ Or `PREST_STUDIO_ENABLED=false` to disable. See [pREST Studio](prest-studio.md).
 
 ### Query Guard
 
-Optional protection for installations exposed to third parties: generated table reads are planned with `EXPLAIN (FORMAT JSON)` and refused with `422` when the plan violates rules you configure — sequential scans, cost and row ceilings, join count, or missing index usage. Disabled by default; policies can differ per database.
+Optional protection for installations exposed to third parties, not in a release yet ([#1012](https://github.com/prest/prest/pull/1012)): generated table reads are planned with `EXPLAIN (FORMAT JSON, VERBOSE)` and refused with `422` when the plan breaks a rule you configure: sequential scans, cost and row ceilings, join count, or no index scan. Disabled by default; policies can differ per database.
 
 See [Query Guard](query-guard.md) for the full `[query_guard]` section and tuning guidance.
 
@@ -626,7 +630,7 @@ Since **v2.0.0** ([#974](https://github.com/prest/prest/pull/974)), pREST does n
 
 Startup still fails on a few errors that cannot fall back safely: an unknown `engine` value, a MySQL connection without a user or database (v2.5.0), a registry where **every** entry is unreachable (v2.5.2), from v2.6.0, a `PREST_CONFIG_JSON` document that cannot be applied (see [Configuration as JSON](#configuration-as-json)), and, from v2.8.0, `auth.enabled = true` with an empty or too-short `jwt.key` (see [JWT](#jwt)).
 
-There is one deliberate exception: [Query Guard](query-guard.md) enabled on an adapter that cannot produce execution plans **aborts startup**. Falling back to "serve unprotected" would silently defeat the feature.
+One more case is deliberate: [Query Guard](query-guard.md#requirements-and-startup-behavior) enabled with a rule on a database whose adapter cannot produce execution plans **aborts startup**. Falling back to "serve unprotected" would silently defeat the feature.
 
 ### Multi-database
 
