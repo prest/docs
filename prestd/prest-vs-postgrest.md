@@ -28,7 +28,7 @@ The pREST project maintains this page. If something about either project is wron
 | URL shape | `/{database}/{schema}/{table}` | `/{table}`. With several schemas, a header picks the schema |
 | Where access rules live | `prest.toml`: [per table, column and user](../get-started/permissions.md) | The database: [roles, grants and row level security](https://docs.postgrest.org/en/v18/explanations/db_authz.html) |
 | Row level security | Opt-in: with token checks and [`pg.request_settings`](../get-started/configuring-prest.md#request-settings-in-sql) on, policies can read the token claims. The database role stays the same for every caller | Policies can read the token claims, and each request runs as the database role named in the token |
-| Access with default settings | Auth and table restrictions are off, so callers can read and write every table that pREST's database user can | Requests without a token are refused until you set an anonymous role. That role's grants then apply |
+| Access with default settings | Auth and table restrictions are off, so callers can read and write every table that pREST's database user can, except a few [reserved names](../get-started/permissions.md#reserved-tables-v252) such as `prest_users` | Requests without a token are refused until you set an anonymous role. That role's grants then apply |
 | Tokens | Verifies JWTs, and can [issue them](../api-reference/auth.md) from a users table | Verifies JWTs. You issue them from a SQL function or an external service |
 | Related tables | [`_join`](../api-reference/advanced-queries.md#join) with explicit columns, flat rows | [Resource embedding](https://docs.postgrest.org/en/v18/references/api/resource_embedding.html) from foreign keys, nested JSON |
 | Custom SQL | [SQL template files](../api-reference/custom-queries.md) served at `/_QUERIES` | [Database functions](https://docs.postgrest.org/en/v18/references/api/functions.html) served at `/rpc`, and views |
@@ -89,7 +89,7 @@ Each book with its author's name:
 
 ```http
 # pREST
-GET /shop/public/books?_join=inner:authors:books.author_id:$eq:authors.id&_select=books.title,authors.name
+GET /shop/public/books?_join=left:authors:books.author_id:$eq:authors.id&_select=books.title,authors.name
 
 # PostgREST
 GET /books?select=title,authors(name)
@@ -172,7 +172,7 @@ GET /rpc/books_since?since=1975
 ## What are the limitations of pREST?
 
 - **It starts open.** Auth is off and `access.restrict` is `false` by default. Before you expose pREST on a network, turn on [auth](../api-reference/auth.md) and [table permissions](../get-started/permissions.md), and connect with a database user that has limited privileges.
-- **It doesn't switch database roles.** Every request to a database uses the same database user. Policies that read token claims work on PostgreSQL and TimescaleDB, once you turn on token checks and `pg.request_settings`. Connect as a role that isn't a superuser and doesn't own the tables, or PostgreSQL skips the policies. It can't keep policies for different roles apart: if its user belongs to several roles, their policies combine for every caller. MCP requests don't carry the claims, so a policy that depends on them won't recognize the caller there.
+- **It doesn't switch database roles.** Every request to a database uses the same database user. Policies that read token claims work on PostgreSQL and TimescaleDB, once you turn on token checks and `pg.request_settings`. Connect as a role that isn't a superuser, doesn't have `BYPASSRLS` and doesn't own the tables, or PostgreSQL skips the policies. It can't keep policies for different roles apart: if its user belongs to several roles, their policies combine for every caller. MCP requests don't carry the claims, so a policy that depends on them won't recognize the caller there.
 - **It has no OpenAPI output.** You write API descriptions and typed clients yourself.
 - **It has no realtime subscriptions.** Clients have to poll. PostgREST doesn't include them either.
 - **It has no nested embedding, upsert or function endpoints.** Each of these needs a custom SQL route.
@@ -207,7 +207,7 @@ We have no benchmark that compares them, so this page makes no speed claim. Post
 
 ### Can I run both on the same database?
 
-Yes, on PostgreSQL 15 or newer. They are separate processes and can serve the same tables. Each applies its own access rules, so a table you restrict in `prest.toml` can still be open through PostgREST if its role has the grant. The reverse also applies: if pREST connects as a superuser or the table owner, it skips row level security policies that PostgREST's roles obey.
+Yes, on PostgreSQL 15 or newer. They are separate processes and can serve the same tables. Each applies its own access rules, so a table you restrict in `prest.toml` can still be open through PostgREST if its role has the grant. The reverse also applies: if pREST connects as a superuser, a role with `BYPASSRLS` or the table owner, it skips row level security policies that PostgREST's roles obey.
 
 ---
 

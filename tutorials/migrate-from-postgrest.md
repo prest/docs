@@ -24,7 +24,7 @@ Check this list against your API. If you depend on several of these, staying on 
 |---|---|
 | A different database role per token | One database role for every request. See [step 1](#1-create-a-database-role-for-prest) |
 | Anonymous and signed-in access to the same table | A route is either open or needs a token. On an open route, pREST ignores the token |
-| `jwt-aud` | Not checked. See [step 3](#3-check-access-with-real-tokens) |
+| Checks on a token's `role` and `aud` | Not checked by the server. You add a policy in [step 3](#3-check-access-with-real-tokens) |
 | OpenAPI output | Not available |
 | Nested JSON from foreign keys | A [custom query](../api-reference/custom-queries.md) per shape, or flat rows with `_join` |
 | `/rpc` functions | A custom query per function |
@@ -110,12 +110,12 @@ If you have more than one signed-in role, pick one of these:
   ```
 
   This separates rows, not table grants. `prest_api` still has every privilege of both roles.
-- **Run one pREST server per role**, each with its own database user and its own port or host name.
+- **Run one pREST server per role**, each with its own database user and its own port or host name. This doesn't check the token by itself: a caller with a `web_user` token can send it to the `web_admin` server and get that server's privileges. Add the [role policy from step 3](#3-check-access-with-real-tokens) for each database user, or put a gateway in front that checks `role` before it forwards the request.
 
 Two roles to avoid:
 
 - **`authenticator`**: it's usually `NOINHERIT`, so it has no privileges of its own, and every request fails with `the database denied the operation`.
-- **A superuser or the owner of the tables**: PostgreSQL skips row level security for them (for an owner, unless the table has `FORCE ROW LEVEL SECURITY`).
+- **A superuser, a role with `BYPASSRLS`, or the owner of the tables**: PostgreSQL skips row level security for them (for an owner, unless the table has `FORCE ROW LEVEL SECURITY`).
 
 If you set options such as `statement_timeout` on your PostgREST roles, set them on `prest_api` too. `GRANT` doesn't copy them.
 
@@ -142,7 +142,7 @@ algo = "HS256"
 whitelist = [
   "^/auth$",
   "^/shop/public/(books|authors)(\\?|$)",
-  "^/_QUERIES/shop/books_since(\\?|$)",
+  "^/_QUERIES/shop/(books_since|authors_with_books)(\\?|$)",
 ]
 
 [access]
@@ -230,14 +230,21 @@ Both return the two orders that belong to `alice`. Then check the cases that mus
 | `orders` with a valid token that has no `role` | 401, treated as anonymous | **Accepted** |
 | `orders` with a token for another `aud`, when `jwt-aud` is set | 401 | **Accepted** |
 
-The last two rows matter. pREST accepts any token that has a valid signature and isn't expired. It doesn't read `role` or `aud`. If the same key signs tokens for other services, add a policy that checks the audience before you go live:
+The last two rows matter. pREST accepts any token that has a valid signature and isn't expired. It doesn't read `role` or `aud`. Before you go live, add a policy that checks both:
 
 ```sql
-CREATE POLICY right_audience ON orders AS RESTRICTIVE TO prest_api
-  USING (current_setting('request.jwt.claims', true)::json->>'aud' = 'shop-api');
+CREATE POLICY valid_token ON orders AS RESTRICTIVE TO prest_api
+  USING (
+    current_setting('request.jwt.claims', true)::json->>'role' = 'web_user'
+    AND current_setting('request.jwt.claims', true)::json->>'aud' = 'shop-api'
+  );
 ```
 
-A token for another audience then reads no orders and can't insert any. This form expects `aud` to be a single string. Add the policy to every table that needs it. It applies to `prest_api`, so PostgREST isn't affected.
+A token with a missing or different `role` or `aud` then reads no orders and can't insert any. The policy applies to `prest_api`, so PostgREST isn't affected.
+
+- If you don't use `jwt-aud`, leave out the `aud` line. The example expects `aud` to be a single string.
+- If `prest_api` has several roles, list each one: `->>'role' IN ('web_user', 'web_admin')`.
+- Add the policy to every table that needs a token. It works on tables with row level security enabled. For a table protected by grants alone, enable row level security and add policies for your PostgREST roles too, or check the token at a gateway in front of pREST.
 
 Also look for SQL that depends on PostgREST's role switching. In views, functions and triggers, `current_user` is now always `prest_api`. Read the caller from `request.jwt.claims` instead. `request.method`, `request.path` and `request.headers` work in both, but pREST leaves the `Authorization` and `Cookie` headers out and doesn't set `request.cookies`. See [Request settings in SQL](../get-started/configuring-prest.md#request-settings-in-sql).
 
@@ -339,7 +346,7 @@ ON CONFLICT (customer, book_id) DO UPDATE SET quantity = EXCLUDED.quantity
 It returns `{"rows_affected": 1}`. Values come from the query string, not from a JSON body.
 
 {% hint style="warning" %}
-The `[access]` table rules don't apply inside custom queries. Database grants and row level security do. Custom queries need a token unless you add them to `jwt.whitelist`, as the example does for `books_since`.
+The `[access]` table rules don't apply inside custom queries. Database grants and row level security do. Custom queries need a token unless you add them to `jwt.whitelist`, as the example does for `books_since` and `authors_with_books`, which read public tables.
 {% endhint %}
 
 ## 6. Switch your clients
@@ -353,11 +360,13 @@ The `[access]` table rules don't apply inside custom queries. Database grants an
    allowmethods = ["GET", "HEAD", "POST", "PATCH", "DELETE", "OPTIONS"]
    ```
 
+   Restart pREST after you save the file (`docker restart prest`). It reads `prest.toml` when it starts.
+
 2. **Move reads first.** Point one client's reads at pREST and compare the results with PostgREST. Compare parsed JSON, because the order of the keys differs.
-3. **Move writes next.** Both servers write to the same tables, so there is nothing to sync.
+3. **Move writes next.** Keep the old version of the client, or a switch that selects it, so you can go back. Both servers write to the same tables, so there is nothing to sync.
 4. **Keep PostgREST running** until its logs show no more requests.
 
-**To roll back**, point the client at PostgREST again. This works for as long as you keep PostgREST, `authenticator` and the original roles and policies.
+**To roll back**, restore the old client code along with the PostgREST address. Changing the address isn't enough, because the paths, parameters and responses differ. This works for as long as you keep PostgREST, `authenticator` and the original roles and policies.
 
 ## 7. Turn PostgREST off
 
@@ -378,8 +387,8 @@ When no client uses it:
 | 401 `authorization token is empty` | The route isn't in `jwt.whitelist` and the request has no token. This includes `/_health` and `/_ready` |
 | 401 `authorization required` | The table or the operation isn't in `[[access.tables]]` |
 | 401 `failed JWT token parser` | The token's algorithm isn't the one in `jwt.algo` |
-| `[]` where you expect rows | `request_settings` is off, or the route is in `jwt.whitelist`, so the policy sees no claims |
-| A user sees other users' rows | pREST connects as a superuser or the table owner, or its role combines several policies |
+| `[]` where you expect rows | `request_settings` is off, or the route is in `jwt.whitelist`, so the policy sees no claims. Or the token's `role` or `aud` doesn't match the `valid_token` policy |
+| A user sees other users' rows | pREST connects as a superuser, a role with `BYPASSRLS` or the table owner, or its role combines several policies |
 | 400 `invalid input syntax` with a value like `.1`, or no rows for a text filter, in `curl` | The URL is in double quotes and the shell removed `$eq` |
 | 400 `refusing DELETE without a WHERE condition` | The request has no filter. See [Unscoped writes](../get-started/permissions.md#unscoped-writes-v253) |
 
